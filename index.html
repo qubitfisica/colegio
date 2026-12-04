@@ -110,6 +110,19 @@
             border-right: 2px solid #0dcaf0;
         }
 
+        #tabla tr.alumno-modificado-filtro > td {
+            border-top: 2px solid #ffc107 !important;
+            border-bottom: 2px solid #ffc107 !important;
+        }
+
+        #tabla tr.alumno-modificado-filtro > td:first-child {
+            border-left: 2px solid #ffc107 !important;
+        }
+
+        #tabla tr.alumno-modificado-filtro > td:last-child {
+            border-right: 2px solid #ffc107 !important;
+        }
+
         #tablaExportar > thead > tr:first-child > th:nth-child(3),
         #tablaExportar > thead > tr:first-child > th:nth-child(4),
         #tablaExportar > thead > tr:first-child > th:nth-child(5),
@@ -686,7 +699,7 @@
                                                         <label for="columnaFiltroNota"
                                                             class="form-label fw-bold">Filtrar por nota</label>
                                                         <select id="columnaFiltroNota" class="form-select"
-                                                            onchange="filtrarPlanilla()">
+                                                            onchange="aplicarFiltroPlanilla()">
                                                             <option value="c1">1° Cuatrimestre</option>
                                                             <option value="c2">2° Cuatrimestre</option>
                                                             <option value="comp1">Inst. complementaria — 1° Cuatrimestre
@@ -701,7 +714,7 @@
                                                     <div class="filtro-condicion">
                                                         <label for="filtroPlanilla" class="form-label">Condición</label>
                                                         <select id="filtroPlanilla" class="form-select"
-                                                            onchange="filtrarPlanilla()">
+                                                            onchange="aplicarFiltroPlanilla()">
                                                             <option value="todos">Sin filtro de notas</option>
                                                             <option value="menor">Menor que</option>
                                                             <option value="menorIgual">Menor o igual que</option>
@@ -716,13 +729,13 @@
                                                             class="form-label">Nota</label>
                                                         <input id="valorFiltroNota" type="number" class="form-control"
                                                             min="0" max="10" step="0.1" value="7"
-                                                            oninput="filtrarPlanilla()">
+                                                            oninput="aplicarFiltroPlanilla()">
                                                     </div>
                                                     <div class="filtro-columna">
                                                         <label for="columnaFiltroAsistencia"
                                                             class="form-label fw-bold">Filtrar por asistencia</label>
                                                         <select id="columnaFiltroAsistencia" class="form-select"
-                                                            onchange="filtrarPlanilla()">
+                                                            onchange="aplicarFiltroPlanilla()">
                                                             <option value="asist1">1° Cuatrimestre</option>
                                                             <option value="asist2">2° Cuatrimestre</option>
                                                         </select>
@@ -731,7 +744,7 @@
                                                         <label for="filtroAsistenciaPlanilla"
                                                             class="form-label">Condición de asistencia</label>
                                                         <select id="filtroAsistenciaPlanilla" class="form-select"
-                                                            onchange="filtrarPlanilla()">
+                                                            onchange="aplicarFiltroPlanilla()">
                                                             <option value="todos">Sin filtro de asistencia</option>
                                                             <option value="menor">Menor que</option>
                                                             <option value="menorIgual">Menor o igual que</option>
@@ -745,7 +758,7 @@
                                                         <label for="filtroMejorPromedio" class="form-label">Alumnos
                                                             seleccionados</label>
                                                         <select id="filtroMejorPromedio" class="form-select"
-                                                            onchange="filtrarPlanilla()">
+                                                            onchange="aplicarFiltroPlanilla()">
                                                             <option value="todos">Todos los alumnos</option>
                                                             <option value="seleccionados">Solo seleccionados</option>
                                                             <option value="noSeleccionados">No seleccionados</option>
@@ -756,24 +769,31 @@
                                                             (%)</label>
                                                         <input id="valorFiltroAsistencia" type="number"
                                                             class="form-control" min="0" max="100" step="0.1" value="75"
-                                                            oninput="filtrarPlanilla()">
+                                                            oninput="aplicarFiltroPlanilla()">
                                                     </div>
                                                     <div class="filtro-limpiar">
                                                         <button type="button" id="limpiarFiltroPlanilla"
                                                             class="btn btn-outline-secondary w-100"
-                                                            onclick="document.getElementById('filtroPlanilla').value = 'todos'; document.getElementById('filtroAsistenciaPlanilla').value = 'todos'; document.getElementById('filtroMejorPromedio').value = 'todos'; filtrarPlanilla();">Quitar
+                                                            onclick="document.getElementById('filtroPlanilla').value = 'todos'; document.getElementById('filtroAsistenciaPlanilla').value = 'todos'; document.getElementById('filtroMejorPromedio').value = 'todos'; refiltrarPlanilla();">Quitar
                                                             filtro</button>
                                                     </div>
                                                 </div>
                                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
                                                     <small id="resultadoFiltroPlanilla" class="text-muted" role="status"
                                                         aria-live="polite"></small>
-                                                    <button id="btnToggleMejorPromedio"
-                                                        class="btn btn-outline-primary btn-sm" type="button"
-                                                        aria-pressed="false" onclick="toggleCasillasMejorPromedio()"
-                                                        title="Mostrar u ocultar las casillas de mejores promedios en la planilla.">
-                                                        Mostrar casillas de mejores promedios
-                                                    </button>
+                                                    <div class="d-flex flex-wrap gap-2">
+                                                        <button id="btnRefiltrarPlanilla"
+                                                            class="btn btn-outline-warning text-dark btn-sm"
+                                                            type="button" onclick="refiltrarPlanilla()" disabled>
+                                                            Re-filtrar
+                                                        </button>
+                                                        <button id="btnToggleMejorPromedio"
+                                                            class="btn btn-outline-primary btn-sm" type="button"
+                                                            aria-pressed="false" onclick="toggleCasillasMejorPromedio()"
+                                                            title="Mostrar u ocultar las casillas de mejores promedios en la planilla.">
+                                                            Mostrar casillas de mejores promedios
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -2122,6 +2142,7 @@
 
         let rawData = JSON.parse(localStorage.getItem("escuela")) || {};
         let mostrarCasillasMejorPromedio = false;
+        const alumnosExentosFiltroPlanilla = new Set();
 
         // Migración automática de datos antiguos a la nueva estructura por ciclo
         if (!rawData.ciclos) {
@@ -3640,15 +3661,21 @@
                 }
             }
             let curso = document.getElementById("curso").value;
-            if (!datos.cursos[curso][i].evaluaciones) datos.cursos[curso][i].evaluaciones = {};
-            if (!datos.cursos[curso][i].fechas_eval) datos.cursos[curso][i].fechas_eval = {};
+            const alumno = datos.cursos[curso][i];
+            const notaAnterior = alumno.evaluaciones?.[inst] ?? "";
+            if (hayFiltrosActivosPlanilla() && String(notaAnterior) !== v) {
+                alumnosExentosFiltroPlanilla.add(alumno);
+            }
+            actualizarBotonRefiltrarPlanilla();
+            if (!alumno.evaluaciones) alumno.evaluaciones = {};
+            if (!alumno.fechas_eval) alumno.fechas_eval = {};
 
-            datos.cursos[curso][i].evaluaciones[inst] = v;
+            alumno.evaluaciones[inst] = v;
             if (v !== "") {
                 let fechaEval = document.getElementById("fechaEvaluacion").value;
-                if (fechaEval) datos.cursos[curso][i].fechas_eval[inst] = fechaEval;
+                if (fechaEval) alumno.fechas_eval[inst] = fechaEval;
             } else {
-                delete datos.cursos[curso][i].fechas_eval[inst];
+                delete alumno.fechas_eval[inst];
             }
             guardar();
             mostrar();
@@ -4406,6 +4433,27 @@
             return texto !== "" && Number.isFinite(Number(texto)) ? String(Number(texto)) : "";
         }
 
+        function hayFiltrosActivosPlanilla() {
+            return document.getElementById("filtroPlanilla").value !== "todos"
+                || document.getElementById("filtroAsistenciaPlanilla").value !== "todos"
+                || document.getElementById("filtroMejorPromedio").value !== "todos";
+        }
+
+        function aplicarFiltroPlanilla() {
+            filtrarPlanilla();
+        }
+
+        function actualizarBotonRefiltrarPlanilla() {
+            const boton = document.getElementById("btnRefiltrarPlanilla");
+            if (boton) boton.disabled = alumnosExentosFiltroPlanilla.size === 0;
+        }
+
+        function refiltrarPlanilla() {
+            alumnosExentosFiltroPlanilla.clear();
+            actualizarBotonRefiltrarPlanilla();
+            filtrarPlanilla();
+        }
+
         function filtrarPlanilla() {
             const input = document.getElementById("filtroPlanilla");
             const curso = document.getElementById("curso").value;
@@ -4452,7 +4500,11 @@
                 const coincideConSeleccion = filtroMejorPromedio.value === "todos"
                     || (filtroMejorPromedio.value === "seleccionados" && seleccionado)
                     || (filtroMejorPromedio.value === "noSeleccionados" && !seleccionado);
-                const coincide = coincideConDatos && coincideConSeleccion;
+                const alumno = alumnos[Number(fila.dataset.alumnoIndex)];
+                const alumnoModificado = alumnosExentosFiltroPlanilla.has(alumno);
+                const coincide = alumnoModificado
+                    || (coincideConDatos && coincideConSeleccion);
+                fila.classList.toggle("alumno-modificado-filtro", alumnoModificado);
                 fila.hidden = !coincide;
                 if (coincide) {
                     visibles++;
@@ -6557,6 +6609,8 @@ ${celdaDinamicaHTML}
         }
 
         document.getElementById("curso").addEventListener("change", () => {
+            alumnosExentosFiltroPlanilla.clear();
+            actualizarBotonRefiltrarPlanilla();
             mostrar();
             renderPlanificador();
             renderPrograma();
