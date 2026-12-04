@@ -75,8 +75,14 @@
             white-space: nowrap;
         }
 
-        .nombre-alumno-planilla .numero-orden-alumno {
-            flex: 0 0 auto;
+        .numero-orden-alumno {
+            font: inherit;
+            font-size: 0.9rem;
+            margin-right: 5px;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
         }
 
         .apellido-alumno-planilla {
@@ -786,6 +792,11 @@
                                                             class="btn btn-outline-warning text-dark btn-sm"
                                                             type="button" onclick="refiltrarPlanilla()" disabled>
                                                             Re-filtrar
+                                                        </button>
+                                                        <button id="btnMostrarFilasOcultasPlanilla"
+                                                            class="btn btn-outline-secondary btn-sm d-none"
+                                                            type="button" onclick="mostrarFilasOcultasPlanilla()">
+                                                            Mostrar filas ocultas
                                                         </button>
                                                         <button id="btnToggleMejorPromedio"
                                                             class="btn btn-outline-primary btn-sm" type="button"
@@ -2143,6 +2154,7 @@
         let rawData = JSON.parse(localStorage.getItem("escuela")) || {};
         let mostrarCasillasMejorPromedio = false;
         const alumnosExentosFiltroPlanilla = new Set();
+        const alumnosOcultosPlanilla = new Set();
 
         // Migración automática de datos antiguos a la nueva estructura por ciclo
         if (!rawData.ciclos) {
@@ -4454,6 +4466,20 @@
             filtrarPlanilla();
         }
 
+        function ocultarFilaAlumnoPlanilla(i) {
+            const curso = document.getElementById("curso").value;
+            const alumno = datos.cursos[curso]?.[i];
+            if (!alumno) return;
+            alumnosOcultosPlanilla.add(alumno);
+            filtrarPlanilla();
+        }
+
+        function mostrarFilasOcultasPlanilla() {
+            const curso = document.getElementById("curso").value;
+            (datos.cursos[curso] || []).forEach(alumno => alumnosOcultosPlanilla.delete(alumno));
+            filtrarPlanilla();
+        }
+
         function filtrarPlanilla() {
             const input = document.getElementById("filtroPlanilla");
             const curso = document.getElementById("curso").value;
@@ -4502,8 +4528,9 @@
                     || (filtroMejorPromedio.value === "noSeleccionados" && !seleccionado);
                 const alumno = alumnos[Number(fila.dataset.alumnoIndex)];
                 const alumnoModificado = alumnosExentosFiltroPlanilla.has(alumno);
-                const coincide = alumnoModificado
-                    || (coincideConDatos && coincideConSeleccion);
+                const alumnoOcultoManualmente = alumnosOcultosPlanilla.has(alumno);
+                const coincide = !alumnoOcultoManualmente && (alumnoModificado
+                    || (coincideConDatos && coincideConSeleccion));
                 fila.classList.toggle("alumno-modificado-filtro", alumnoModificado);
                 fila.hidden = !coincide;
                 if (coincide) {
@@ -4512,6 +4539,12 @@
                     if (numeroOrden) numeroOrden.textContent = `${visibles}.`;
                 }
             });
+            const filasOcultas = alumnos.filter(alumno => alumnosOcultosPlanilla.has(alumno)).length;
+            const botonMostrarOcultos = document.getElementById("btnMostrarFilasOcultasPlanilla");
+            if (botonMostrarOcultos) {
+                botonMostrarOcultos.classList.toggle("d-none", filasOcultas === 0);
+                botonMostrarOcultos.textContent = `Mostrar filas ocultas (${filasOcultas})`;
+            }
             const porcentajeVisible = alumnos.length ? (visibles / alumnos.length) * 100 : 0;
             const porcentajeFormateado = porcentajeVisible.toLocaleString("es-AR", { maximumFractionDigits: 1 });
             document.getElementById("resultadoFiltroPlanilla").textContent = curso
@@ -4963,16 +4996,16 @@ ${celdaMuestraDin}
                     }
 
                     let nombreFormateado;
-                    const numeroOrden = `<span class="numero-orden-alumno text-muted" style="font-size: 0.9rem; margin-right: 5px;">${i + 1}.</span>`;
+                    const numeroOrden = `<button type="button" class="numero-orden-alumno text-muted" onclick="ocultarFilaAlumnoPlanilla(${i})" title="Ocultar fila de ${a.nombre}" aria-label="Ocultar fila de ${a.nombre}">${i + 1}.</button>`;
                     if (a.nombre.includes(",")) {
                         const partesNombre = a.nombre.split(",");
                         const nombres = partesNombre.slice(1).join(",").trim().toUpperCase();
                         const separacionNombre = nombres.search(/\s/);
                         const primerNombre = separacionNombre < 0 ? nombres : nombres.slice(0, separacionNombre);
                         const otrosNombres = separacionNombre < 0 ? "" : nombres.slice(separacionNombre).trim();
-                        nombreFormateado = `${numeroOrden}<strong class="apellido-alumno-planilla">${partesNombre[0].trim().toUpperCase()}</strong><span class="separador-apellido-planilla">,</span><span class="primer-nombre-planilla">${primerNombre}</span>${otrosNombres ? `<span class="otros-nombres-planilla">${otrosNombres}</span>` : ""}`;
+                        nombreFormateado = `<strong class="apellido-alumno-planilla">${partesNombre[0].trim().toUpperCase()}</strong><span class="separador-apellido-planilla">,</span><span class="primer-nombre-planilla">${primerNombre}</span>${otrosNombres ? `<span class="otros-nombres-planilla">${otrosNombres}</span>` : ""}`;
                     } else {
-                        nombreFormateado = `${numeroOrden}<span class="otros-nombres-planilla">${a.nombre.toUpperCase()}</span>`;
+                        nombreFormateado = `<span class="otros-nombres-planilla">${a.nombre.toUpperCase()}</span>`;
                     }
 
                     let colorComp1 = obtenerColorNota(valComp1);
@@ -5031,7 +5064,7 @@ ${celdaMuestraDin}
 
 <tr data-alumno-index="${i}" data-seleccionado="${a.mejorPromedio === true}" class="${a.mejorPromedio === true ? "alumno-seleccionado" : ""}" data-c1="${displayC1}" data-c1-vacio="${String(displayC1 ?? "").trim() === ""}" data-c2="${displayC2}" data-c2-vacio="${String(displayC2 ?? "").trim() === ""}" data-comp1="${valorNumericoFiltro(valComp1)}" data-comp1-vacio="${String(valComp1 ?? "").trim() === ""}" data-comp2="${valorNumericoFiltro(valComp2)}" data-comp2-vacio="${String(valComp2 ?? "").trim() === ""}" data-dic="${valorNumericoFiltro(valDic)}" data-dic-vacio="${String(valDic ?? "").trim() === ""}" data-feb="${valorNumericoFiltro(valFeb)}" data-feb-vacio="${String(valFeb ?? "").trim() === ""}" data-final="${prom}" data-final-vacio="${String(prom ?? "").trim() === ""}" data-asist1="${totalHoras1 > 0 ? porcentaje1 : ''}" data-asist2="${totalHoras2 > 0 ? porcentaje2 : ''}">
 
-<td class="align-middle text-start fs-5"><div><a href="#" onclick="mostrarInformeAlumno(${i}); return false;" class="text-decoration-none text-dark nombre-alumno-planilla" title="${a.nombre} - Ver informe detallado">${nombreFormateado}</a>${a.noAsisteMas === true ? ' <span class="badge align-middle" style="font-size: 0.65rem; font-weight: normal; color: #a34b50; background-color: #fceeee; border: 1px solid #efc9cc; box-shadow: 0 0 4px rgba(180, 70, 80, 0.12);" title="Este alumno ya no asiste">No asiste más</span>' : ''}</div><div class="casilla-mejor-promedio form-check small mt-1 ${mostrarCasillasMejorPromedio ? "" : "d-none"}"><input class="form-check-input" type="checkbox" id="mejorPromedio_${i}" ${a.mejorPromedio === true ? "checked" : ""} onchange="actualizarMarcaMejorPromedio(${i}, this.checked)"><label class="form-check-label" for="mejorPromedio_${i}" title="Marque si este alumno está entre los de mejor promedio del curso">Entre los mejores promedios</label></div></td>
+<td class="align-middle text-start fs-5"><div>${numeroOrden}<a href="#" onclick="mostrarInformeAlumno(${i}); return false;" class="text-decoration-none text-dark nombre-alumno-planilla" title="${a.nombre} - Ver informe detallado">${nombreFormateado}</a>${a.noAsisteMas === true ? ' <span class="badge align-middle" style="font-size: 0.65rem; font-weight: normal; color: #a34b50; background-color: #fceeee; border: 1px solid #efc9cc; box-shadow: 0 0 4px rgba(180, 70, 80, 0.12);" title="Este alumno ya no asiste">No asiste más</span>' : ''}</div><div class="casilla-mejor-promedio form-check small mt-1 ${mostrarCasillasMejorPromedio ? "" : "d-none"}"><input class="form-check-input" type="checkbox" id="mejorPromedio_${i}" ${a.mejorPromedio === true ? "checked" : ""} onchange="actualizarMarcaMejorPromedio(${i}, this.checked)"><label class="form-check-label" for="mejorPromedio_${i}" title="Marque si este alumno está entre los de mejor promedio del curso">Entre los mejores promedios</label></div></td>
 
 ${celdaDinamicaHTML}
 
