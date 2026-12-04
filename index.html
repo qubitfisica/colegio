@@ -355,6 +355,10 @@
                 <img src="logoQubit.svg" alt="Qubit" width="52" class="mb-2">
                 <h2 class="h4" style="color:#527ebc">Qubit · Gestión de Alumnos</h2>
                 <p class="text-secondary mb-0">Acceso privado al sistema</p>
+                <p id="qubitAccesoEstado" class="small text-primary mt-2 mb-0" role="status" aria-live="polite" hidden>
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    <span id="qubitAccesoEstadoTexto"></span>
+                </p>
             </div>
             <form id="qubitLogin">
                 <label for="qubitEmail" class="form-label">Correo electrónico</label>
@@ -372,12 +376,42 @@
                         </svg>
                     </button>
                 </div>
-                <button id="qubitEntrar" class="btn btn-primary w-100" type="submit" disabled>Iniciar sesión</button>
+                <button id="qubitEntrar" class="btn btn-primary w-100" type="submit" disabled>
+                    <span id="qubitEntrarSpinner" class="spinner-border spinner-border-sm me-2 d-none"
+                        role="status" aria-hidden="true"></span>
+                    <span id="qubitEntrarTexto">Iniciar sesión</span>
+                </button>
             </form>
             <p id="qubitEstado" class="small text-secondary mt-3 mb-0" role="status" aria-live="polite">Verificando sesión…</p>
             <button id="qubitCancelar" type="button" class="btn btn-outline-secondary btn-sm mt-3" hidden>Cancelar / cerrar sesión</button>
+            <small class="d-block text-center text-muted mt-3" style="font-size: 0.65rem;">© Copyright 2026 <strong>Profesor en Física Augusto Rodrigo Alterats</strong>.</small>
         </div>
     </section>
+    <div id="qubitModalCerrarSesion" class="modal fade" tabindex="-1"
+        aria-labelledby="qubitModalCerrarSesionTitulo" aria-describedby="qubitModalCerrarSesionMensaje"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="d-flex align-items-center gap-0">
+                        <a href="index.html" class="d-inline-flex align-items-center" aria-label="Qubit, ir al inicio">
+                            <img src="logoQubit.svg" alt="Logo" width="32" height="32">
+                        </a>
+                        <h2 id="qubitModalCerrarSesionTitulo" class="modal-title fs-5">ubit</h2>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cancelar"></button>
+                </div>
+                <div class="modal-body" id="qubitModalCerrarSesionMensaje">
+                    ¿Cerrar sesión? Los cambios pendientes se conservan en este navegador.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button id="qubitConfirmarCerrarSesion" type="button" class="btn btn-primary">Cerrar sesión</button>
+                </div>
+                <small class="d-block text-center text-muted mb-3" style="font-size: 0.65rem;">© Copyright 2026 <strong>Profesor en Física Augusto Rodrigo Alterats</strong>.</small>
+            </div>
+        </div>
+    </div>
 
     <!-- Pantalla de carga inicial -->
     <div id="pantallaCarga"
@@ -7071,9 +7105,15 @@ ${celdaDinamicaHTML}
 
         const pantalla = document.getElementById('qubitAcceso');
         const formulario = document.getElementById('qubitLogin');
+        const accesoEstado = document.getElementById('qubitAccesoEstado');
+        const accesoEstadoTexto = document.getElementById('qubitAccesoEstadoTexto');
         const estado = document.getElementById('qubitEstado');
         const entrar = document.getElementById('qubitEntrar');
+        const entrarSpinner = document.getElementById('qubitEntrarSpinner');
+        const entrarTexto = document.getElementById('qubitEntrarTexto');
         const cancelar = document.getElementById('qubitCancelar');
+        const modalCerrarSesionEl = document.getElementById('qubitModalCerrarSesion');
+        const modalCerrarSesion = bootstrap.Modal.getOrCreateInstance(modalCerrarSesionEl);
         const password = document.getElementById('qubitPassword');
         const mostrarPassword = document.getElementById('qubitMostrarPassword');
         const passwordTachado = document.getElementById('qubitPasswordTachado');
@@ -7086,7 +7126,22 @@ ${celdaDinamicaHTML}
             passwordTachado.style.display = visible ? '' : 'none';
         });
         let iniciada = false, generacion = 0, cerrando = false;
-        function mensaje(texto) { estado.textContent = texto; }
+        function mensaje(texto, verificandoAcceso = false) {
+            if (verificandoAcceso) {
+                estado.hidden = true;
+                accesoEstadoTexto.textContent = texto;
+                accesoEstado.hidden = false;
+                return;
+            }
+            accesoEstado.hidden = true;
+            estado.hidden = false;
+            estado.textContent = texto;
+        }
+        function mostrarVerificacionCredenciales(mostrar) {
+            entrarSpinner.classList.toggle('d-none', !mostrar);
+            entrarTexto.textContent = mostrar ? 'Verificando…' : 'Iniciar sesión';
+            entrar.setAttribute('aria-busy', String(mostrar));
+        }
         function bloquear() {
             document.body.classList.add('qubit-bloqueado');
             pantalla.hidden = false;
@@ -7125,16 +7180,29 @@ ${celdaDinamicaHTML}
             catch (error) { cerrando = false; cancelar.hidden = false; mensaje('No se pudo cerrar la sesión. Volvé a intentarlo.'); }
         }
         cancelar.addEventListener('click', salir);
-        document.getElementById('qubitSalir').addEventListener('click', () => {
-            if (confirm('¿Cerrar sesión? Los cambios pendientes se conservan en este navegador.')) salir();
+        let confirmarCierreSesion = false;
+        modalCerrarSesionEl.addEventListener('hidden.bs.modal', () => {
+            if (!confirmarCierreSesion) return;
+            confirmarCierreSesion = false;
+            salir();
+        });
+        document.getElementById('qubitSalir').addEventListener('click', () => modalCerrarSesion.show());
+        document.getElementById('qubitConfirmarCerrarSesion').addEventListener('click', () => {
+            confirmarCierreSesion = true;
+            modalCerrarSesion.hide();
         });
         formulario.addEventListener('submit', async event => {
             event.preventDefault();
             if (password.type === 'text') mostrarPassword.click();
             entrar.disabled = true;
+            mostrarVerificacionCredenciales(true);
             mensaje('Verificando credenciales…');
             try { await auth.signInWithEmailAndPassword(document.getElementById('qubitEmail').value.trim(), password.value); }
-            catch (error) { mensaje('No se pudo iniciar sesión (' + (error.code || 'error') + '). Revisá tus credenciales y conexión.'); entrar.disabled = false; }
+            catch (error) {
+                mostrarVerificacionCredenciales(false);
+                mensaje('No se pudo iniciar sesión (' + (error.code || 'error') + '). Revisá tus credenciales y conexión.');
+                entrar.disabled = false;
+            }
         });
         auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).then(() => {
             auth.onAuthStateChanged(async usuario => {
@@ -7144,17 +7212,20 @@ ${celdaDinamicaHTML}
                     bloquear();
                     if (iniciada) { location.reload(); return; }
                     if (usuario) {
+                        mostrarVerificacionCredenciales(false);
+                        entrar.disabled = false;
                         mensaje('Esta cuenta no está autorizada.');
                         try { await auth.signOut(); } catch (error) { cancelar.hidden = false; }
                         return;
                     }
                     formulario.hidden = false; cancelar.hidden = true; entrar.disabled = false;
+                    mostrarVerificacionCredenciales(false);
                     mensaje('Ingresá con tu cuenta autorizada.');
                     return;
                 }
                 if (iniciada) return;
                 formulario.hidden = true; cancelar.hidden = false;
-                mensaje('Verificando acceso a la base de datos…');
+                mensaje('Verificando acceso a la base de datos…', true);
                 try {
                     const snapshot = await firebase.database().ref('colegio_illia_backup').once('value');
                     if (actual !== generacion || !window.qubitUsuarioAutorizado()) return;
@@ -7173,7 +7244,11 @@ ${celdaDinamicaHTML}
                 } catch (error) {
                     mensaje('No se pudo acceder a Firebase (' + (error.code || error.message) + '). Revisá las reglas, el UID y la conexión.');
                 }
-            }, error => mensaje('Error de autenticación: ' + (error.code || error.message)));
+            }, error => {
+                mostrarVerificacionCredenciales(false);
+                entrar.disabled = false;
+                mensaje('Error de autenticación: ' + (error.code || error.message));
+            });
         }).catch(error => mensaje('No se pudo configurar la sesión: ' + (error.code || error.message)));
     })();
     </script>
