@@ -178,6 +178,29 @@
             transform: translateY(-1px);
         }
 
+        .btn-qubit-cerrar-sesion {
+            --bs-btn-color: #527ebc;
+            --bs-btn-border-color: #527ebc;
+            --bs-btn-hover-color: #fff;
+            --bs-btn-hover-bg: #527ebc;
+            --bs-btn-hover-border-color: #527ebc;
+            --bs-btn-active-color: #fff;
+            --bs-btn-active-bg: #466da6;
+            --bs-btn-active-border-color: #466da6;
+        }
+
+        .btn-qubit-cerrar-sesion-solid {
+            --bs-btn-color: #fff;
+            --bs-btn-bg: #527ebc;
+            --bs-btn-border-color: #527ebc;
+            --bs-btn-hover-color: #fff;
+            --bs-btn-hover-bg: #466da6;
+            --bs-btn-hover-border-color: #466da6;
+            --bs-btn-active-color: #fff;
+            --bs-btn-active-bg: #3e6195;
+            --bs-btn-active-border-color: #3e6195;
+        }
+
         .card {
             margin-top: 20px;
             box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
@@ -406,7 +429,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button id="qubitConfirmarCerrarSesion" type="button" class="btn btn-primary">Cerrar sesión</button>
+                    <button id="qubitConfirmarCerrarSesion" type="button" class="btn btn-qubit-cerrar-sesion-solid">Cerrar sesión</button>
                 </div>
                 <small class="d-block text-center text-muted mb-3" style="font-size: 0.65rem;">© Copyright 2026 <strong>Profesor en Física Augusto Rodrigo Alterats</strong>.</small>
             </div>
@@ -449,7 +472,7 @@
             </div>
         </div>
         <div class="d-flex flex-column align-items-center mt-2 mt-lg-0">
-            <button id="qubitSalir" type="button" class="btn btn-outline-secondary btn-sm mb-2">Cerrar sesión</button>
+            <button id="qubitSalir" type="button" class="btn btn-sm mb-2 btn-qubit-cerrar-sesion">Cerrar sesión</button>
             <div id="fechaReloj" class="fw-bold text-nowrap mb-1" style="font-size: 0.85rem; color: #6b92cc;"></div>
             <div class="flip-clock-container" id="horaReloj">
                 <div class="flip-unit">
