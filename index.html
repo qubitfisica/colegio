@@ -371,9 +371,15 @@
         body.qubit-bloqueado > :not(#qubitAcceso):not(script):not(style) { visibility: hidden !important; pointer-events: none !important; }
         #qubitAcceso { position: fixed; inset: 0; z-index: 20000; display: grid; place-items: center; background: #f4f6f9; padding: 1rem; overflow: auto; }
         #qubitAcceso[hidden] { display: none !important; }
+        #qubitInicioCarga[hidden], #qubitTarjeta[hidden] { display: none !important; }
     </style>
     <section id="qubitAcceso" aria-label="Acceso privado">
-        <div class="card border-0 rounded-4 p-4 shadow-lg" style="width:100%;max-width:420px;margin:0;border-radius:1.25rem">
+        <div id="qubitInicioCarga" class="text-center" role="status" aria-live="polite">
+            <img src="logoQubit.svg" alt="Qubit" width="52" class="mb-3">
+            <div class="spinner-border" role="status" aria-hidden="true" style="color:#527ebc"></div>
+            <p id="qubitInicioCargaTexto" class="text-secondary mt-3 mb-0">Verificando sesión…</p>
+        </div>
+        <div id="qubitTarjeta" class="card border-0 rounded-4 p-4 shadow-lg" style="width:100%;max-width:420px;margin:0;border-radius:1.25rem" hidden>
             <div class="text-center mb-3">
                 <img src="logoQubit.svg" alt="Qubit" width="52" class="mb-2">
                 <h2 class="h4" style="color:#527ebc">Qubit · Gestión de Alumnos</h2>
@@ -7127,6 +7133,9 @@ ${celdaDinamicaHTML}
         };
 
         const pantalla = document.getElementById('qubitAcceso');
+        const inicioCarga = document.getElementById('qubitInicioCarga');
+        const inicioCargaTexto = document.getElementById('qubitInicioCargaTexto');
+        const tarjetaAcceso = document.getElementById('qubitTarjeta');
         const formulario = document.getElementById('qubitLogin');
         const accesoEstado = document.getElementById('qubitAccesoEstado');
         const accesoEstadoTexto = document.getElementById('qubitAccesoEstadoTexto');
@@ -7150,6 +7159,10 @@ ${celdaDinamicaHTML}
         });
         let iniciada = false, generacion = 0, cerrando = false;
         function mensaje(texto, verificandoAcceso = false) {
+            if (tarjetaAcceso.hidden) {
+                inicioCargaTexto.textContent = texto;
+                return;
+            }
             if (verificandoAcceso) {
                 estado.hidden = true;
                 accesoEstadoTexto.textContent = texto;
@@ -7159,6 +7172,10 @@ ${celdaDinamicaHTML}
             accesoEstado.hidden = true;
             estado.hidden = false;
             estado.textContent = texto;
+        }
+        function mostrarFormularioAcceso() {
+            inicioCarga.hidden = true;
+            tarjetaAcceso.hidden = false;
         }
         function mostrarVerificacionCredenciales(mostrar) {
             entrarSpinner.classList.toggle('d-none', !mostrar);
@@ -7235,12 +7252,14 @@ ${celdaDinamicaHTML}
                     bloquear();
                     if (iniciada) { location.reload(); return; }
                     if (usuario) {
+                        mostrarFormularioAcceso();
                         mostrarVerificacionCredenciales(false);
                         entrar.disabled = false;
                         mensaje('Esta cuenta no está autorizada.');
                         try { await auth.signOut(); } catch (error) { cancelar.hidden = false; }
                         return;
                     }
+                    mostrarFormularioAcceso();
                     formulario.hidden = false; cancelar.hidden = true; entrar.disabled = false;
                     mostrarVerificacionCredenciales(false);
                     mensaje('Ingresá con tu cuenta autorizada.');
@@ -7268,6 +7287,7 @@ ${celdaDinamicaHTML}
                     mensaje('No se pudo acceder a Firebase (' + (error.code || error.message) + '). Revisá las reglas, el UID y la conexión.');
                 }
             }, error => {
+                mostrarFormularioAcceso();
                 mostrarVerificacionCredenciales(false);
                 entrar.disabled = false;
                 mensaje('Error de autenticación: ' + (error.code || error.message));
