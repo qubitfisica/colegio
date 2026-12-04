@@ -4025,6 +4025,7 @@
 
                 let c1_aprob = 0, c1_desaprob = 0, c1_aplaz = 0;
                 let c2_aprob = 0, c2_desaprob = 0, c2_aplaz = 0;
+                let totalAprobados = 0;
                 const intensificacion = { dic: [0, 0, 0], feb: [0, 0, 0] };
                 const totalNoAprobados = { dic: 0, feb: 0 };
 
@@ -4089,23 +4090,32 @@
                         if (!isNaN(numComp2) && numComp2 >= displayC2) displayC2 = numComp2;
                     }
 
+                    const notasFinales = {};
+                    for (const periodo of ['dic', 'feb']) {
+                        const valor = a.evaluaciones[periodo] !== undefined
+                            ? a.evaluaciones[periodo] : a[`nota_${periodo}`];
+                        notasFinales[periodo] = parseNotaFinal(String(valor ?? "").trim(), "");
+                    }
+                    const promedioCuatrimestres = displayC1 !== "" && displayC2 !== ""
+                        ? (displayC1 + displayC2) / 2
+                        : null;
+                    if ((promedioCuatrimestres !== null && promedioCuatrimestres >= 7)
+                        || (notasFinales.dic !== null && Number.isFinite(notasFinales.dic) && notasFinales.dic >= 7)
+                        || (notasFinales.feb !== null && Number.isFinite(notasFinales.feb) && notasFinales.feb >= 7)) {
+                        totalAprobados++;
+                    }
+
                     // Diciembre y Febrero deben calcularse sobre el conjunto de alumnos que
                     // no aprobaron en 1° y/o 2° cuatrimestre, usando ese total como denominador.
                     const alumnoEnRiesgo = (displayC1 !== "" && displayC1 < 7) || (displayC2 !== "" && displayC2 < 7);
                     if (alumnoEnRiesgo) {
                         totalNoAprobados.dic++;
-                        const notas = {};
-                        for (const periodo of ['dic', 'feb']) {
-                            const valor = a.evaluaciones[periodo] !== undefined
-                                ? a.evaluaciones[periodo] : a[`nota_${periodo}`];
-                            notas[periodo] = parseNotaFinal(String(valor ?? "").trim(), "");
-                        }
-                        if (!(notas.dic !== null && Number.isFinite(notas.dic) && notas.dic >= 7)) {
+                        if (!(notasFinales.dic !== null && Number.isFinite(notasFinales.dic) && notasFinales.dic >= 7)) {
                             totalNoAprobados.feb++;
                         }
                         for (const periodo of ['dic', 'feb']) {
-                            if (periodo === 'feb' && notas.dic >= 7) continue;
-                            const nota = notas[periodo];
+                            if (periodo === 'feb' && notasFinales.dic >= 7) continue;
+                            const nota = notasFinales[periodo];
                             if (nota === null || !Number.isFinite(nota)) continue;
                             intensificacion[periodo][nota >= 7 ? 0 : nota >= 4 ? 1 : 2]++;
                         }
@@ -4195,7 +4205,7 @@
             <td><span class="text-success fw-bold">${c2_desaprob}</span><span class="text-muted d-block">(${p_c2_desaprob}%)</span></td>
             <td><span class="text-danger fw-bold">${c2_aplaz}</span><span class="text-muted d-block">(${p_c2_aplaz}%)</span></td>
             ${celdasIntensificacion}
-            <td class="fw-bold bg-light">${totalAlumnos}</td>
+            <td class="fw-bold bg-light" title="Alumnos aprobados con nota final ≥7 / total de alumnos">${totalAprobados} / ${totalAlumnos}</td>
         `;
                 tbody.appendChild(tr);
             });
