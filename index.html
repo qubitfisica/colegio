@@ -789,8 +789,8 @@
                                                         aria-live="polite"></small>
                                                     <div class="d-flex flex-wrap gap-2">
                                                         <button id="btnRefiltrarPlanilla"
-                                                            class="btn btn-outline-warning text-dark btn-sm"
-                                                            type="button" onclick="refiltrarPlanilla()" disabled>
+                                                            class="btn btn-outline-warning text-dark btn-sm d-none"
+                                                            type="button" onclick="refiltrarPlanilla()">
                                                             Re-filtrar
                                                         </button>
                                                         <button id="btnMostrarFilasOcultasPlanilla"
@@ -3675,9 +3675,7 @@
             let curso = document.getElementById("curso").value;
             const alumno = datos.cursos[curso][i];
             const notaAnterior = alumno.evaluaciones?.[inst] ?? "";
-            if (hayFiltrosActivosPlanilla() && String(notaAnterior) !== v) {
-                alumnosExentosFiltroPlanilla.add(alumno);
-            }
+            registrarCambioAlumnoConFiltro(alumno, notaAnterior, v);
             actualizarBotonRefiltrarPlanilla();
             if (!alumno.evaluaciones) alumno.evaluaciones = {};
             if (!alumno.fechas_eval) alumno.fechas_eval = {};
@@ -4451,13 +4449,23 @@
                 || document.getElementById("filtroMejorPromedio").value !== "todos";
         }
 
+        function registrarCambioAlumnoConFiltro(alumno, valorAnterior, valorNuevo) {
+            if (hayFiltrosActivosPlanilla()
+                && String(valorAnterior ?? "") !== String(valorNuevo ?? "")) {
+                alumnosExentosFiltroPlanilla.add(alumno);
+            }
+        }
+
         function aplicarFiltroPlanilla() {
             filtrarPlanilla();
         }
 
         function actualizarBotonRefiltrarPlanilla() {
             const boton = document.getElementById("btnRefiltrarPlanilla");
-            if (boton) boton.disabled = alumnosExentosFiltroPlanilla.size === 0;
+            if (!boton) return;
+            const hayCambios = alumnosExentosFiltroPlanilla.size > 0;
+            boton.classList.toggle("d-none", !hayCambios || !hayFiltrosActivosPlanilla());
+            boton.disabled = !hayCambios;
         }
 
         function refiltrarPlanilla() {
@@ -4562,6 +4570,7 @@
                 document.getElementById("tabla").prepend(fila);
             }
             aplicarColumnasOcultasPlanilla();
+            actualizarBotonRefiltrarPlanilla();
         }
 
         const columnasOcultasPlanilla = new Set();
@@ -5898,13 +5907,16 @@ ${celdaDinamicaHTML}
             if (!curso || !datos.cursos[curso]) return
 
             datos.cursos[curso].forEach(a => {
+                const asistenciaAnterior = a.asistencias?.[fecha] ?? "";
+                const asistenciaNueva = estado === "" ? "" : a.noAsisteMas === true && estado === 'P' ? 'A' : estado;
+                registrarCambioAlumnoConFiltro(a, asistenciaAnterior, asistenciaNueva);
                 if (!a.asistencias) a.asistencias = {};
                 if (!a.asistenciasHorario) a.asistenciasHorario = {};
                 if (estado === '') {
                     delete a.asistencias[fecha];
                     delete a.asistenciasHorario[fecha];
                 } else {
-                    a.asistencias[fecha] = a.noAsisteMas === true && estado === 'P' ? 'A' : estado;
+                    a.asistencias[fecha] = asistenciaNueva;
                     const v = obtenerVersionHorarioParaFecha(curso, fecha);
                     if (v) a.asistenciasHorario[fecha] = v.id;
                 }
@@ -5920,15 +5932,18 @@ ${celdaDinamicaHTML}
 
             if (!fecha) { mostrarMensaje("Atención", "Seleccione fecha"); return; }
 
-            if (!datos.cursos[curso][i].asistencias) datos.cursos[curso][i].asistencias = {};
-            if (!datos.cursos[curso][i].asistenciasHorario) datos.cursos[curso][i].asistenciasHorario = {};
+            const alumno = datos.cursos[curso][i];
+            const asistenciaAnterior = alumno.asistencias?.[fecha] ?? "";
+            registrarCambioAlumnoConFiltro(alumno, asistenciaAnterior, estado);
+            if (!alumno.asistencias) alumno.asistencias = {};
+            if (!alumno.asistenciasHorario) alumno.asistenciasHorario = {};
             if (estado === '') {
-                delete datos.cursos[curso][i].asistencias[fecha];
-                delete datos.cursos[curso][i].asistenciasHorario[fecha];
+                delete alumno.asistencias[fecha];
+                delete alumno.asistenciasHorario[fecha];
             } else {
-                datos.cursos[curso][i].asistencias[fecha] = estado;
+                alumno.asistencias[fecha] = estado;
                 const v = obtenerVersionHorarioParaFecha(curso, fecha);
-                if (v) datos.cursos[curso][i].asistenciasHorario[fecha] = v.id;
+                if (v) alumno.asistenciasHorario[fecha] = v.id;
             }
             guardar()
 
@@ -5945,6 +5960,7 @@ ${celdaDinamicaHTML}
                 return;
             }
 
+            registrarCambioAlumnoConFiltro(alumno, alumno.mejorPromedio === true, seleccionado);
             alumno.mejorPromedio = seleccionado;
             const fila = document.querySelector(`#tabla tr[data-alumno-index="${i}"]`);
             if (fila) {
