@@ -980,6 +980,23 @@
                                                         <tbody id="tablaEstadisticasCursoPlanilla"></tbody>
                                                     </table>
                                                 </div>
+                                                <h3 class="h6 mt-3">Resultados acumulados por instancia</h3>
+                                                <div class="table-responsive">
+                                                    <table class="table table-bordered table-sm text-center mb-0 tabla-estadisticas">
+                                                        <caption class="caption-top text-muted">Porcentajes sobre el total del curso. Si falta la nota necesaria para esa instancia, se cuenta como pendiente.</caption>
+                                                        <thead class="table-light">
+                                                            <tr>
+                                                                <th>Curso</th>
+                                                                <th>Instancia</th>
+                                                                <th class="text-primary">Aprobados (≥7)</th>
+                                                                <th class="text-success">Desaprobados (4-6)</th>
+                                                                <th class="text-danger">Aplazados (&lt;4)</th>
+                                                                <th class="text-secondary">Pendientes</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody id="tablaEstadisticasCursoPlanillaCortes"></tbody>
+                                                    </table>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -4126,10 +4143,12 @@
             return "text-danger";
         }
 
-        function actualizarEstadisticas(cursoFiltro = null, tbodyId = "tablaEstadisticas") {
+        function actualizarEstadisticas(cursoFiltro = null, tbodyId = "tablaEstadisticas", cortesTbodyId = `${tbodyId}Cortes`) {
             let tbody = document.getElementById(tbodyId);
             if (!tbody) return;
             tbody.innerHTML = "";
+            const tbodyCortes = document.getElementById(cortesTbodyId);
+            if (tbodyCortes) tbodyCortes.innerHTML = "";
 
             const cursosOrdenados = Array.isArray(cursoFiltro)
                 ? cursoFiltro.filter(curso => datos.cursos[curso]).sort((a, b) => a.localeCompare(b))
@@ -4139,6 +4158,9 @@
 
             if (cursosOrdenados.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="16" class="text-muted py-3">No hay cursos creados</td></tr>`;
+                if (tbodyCortes) {
+                    tbodyCortes.innerHTML = `<tr><td colspan="6" class="text-muted py-3">No hay cursos creados</td></tr>`;
+                }
                 return;
             }
 
@@ -4151,6 +4173,7 @@
                 let totalAprobados = 0;
                 const intensificacion = { dic: [0, 0, 0], feb: [0, 0, 0] };
                 const totalNoAprobados = { dic: 0, feb: 0 };
+                const cortesAcumulados = { promedio: [0, 0, 0, 0], dic: [0, 0, 0, 0], feb: [0, 0, 0, 0] };
 
                 let fechasUnicas1 = new Set();
                 let fechasUnicas2 = new Set();
@@ -4222,6 +4245,26 @@
                     const promedioCuatrimestres = displayC1 !== "" && displayC2 !== ""
                         ? (displayC1 + displayC2) / 2
                         : null;
+                    const clasificarCorte = (notas) => {
+                        const notasValidas = notas.filter(nota => nota !== null && Number.isFinite(nota));
+                        if (!notasValidas.length) return 3;
+                        const mejorNota = Math.max(...notasValidas);
+                        return mejorNota >= 7 ? 0 : mejorNota >= 4 ? 1 : 2;
+                    };
+                    cortesAcumulados.promedio[clasificarCorte([promedioCuatrimestres])]++;
+                    const notaDiciembreValida = notasFinales.dic !== null && Number.isFinite(notasFinales.dic);
+                    const notaFebreroValida = notasFinales.feb !== null && Number.isFinite(notasFinales.feb);
+                    const aprobadoAntesDeDiciembre = promedioCuatrimestres !== null && promedioCuatrimestres >= 7;
+                    const aprobadoAntesDeFebrero = aprobadoAntesDeDiciembre
+                        || (notaDiciembreValida && notasFinales.dic >= 7);
+                    cortesAcumulados.dic[aprobadoAntesDeDiciembre
+                        ? 0
+                        : notaDiciembreValida ? clasificarCorte([promedioCuatrimestres, notasFinales.dic]) : 3]++;
+                    cortesAcumulados.feb[aprobadoAntesDeFebrero
+                        ? 0
+                        : notaFebreroValida
+                            ? clasificarCorte([promedioCuatrimestres, notasFinales.dic, notasFinales.feb])
+                            : 3]++;
                     if ((promedioCuatrimestres !== null && promedioCuatrimestres >= 7)
                         || (notasFinales.dic !== null && Number.isFinite(notasFinales.dic) && notasFinales.dic >= 7)
                         || (notasFinales.feb !== null && Number.isFinite(notasFinales.feb) && notasFinales.feb >= 7)) {
@@ -4315,6 +4358,23 @@
                 }).join("");
 
                 let nombreCursoDisplay = curso.replace(/ - Turno.*$/, "");
+                if (tbodyCortes) {
+                    const nombresCortes = {
+                        promedio: "Promedio cuatrimestres",
+                        dic: "Acumulado hasta diciembre",
+                        feb: "Acumulado hasta febrero"
+                    };
+                    Object.entries(cortesAcumulados).forEach(([corte, cantidades]) => {
+                        const celdas = cantidades.map((cantidad, indice) => {
+                            const porcentaje = totalAlumnos ? ((cantidad / totalAlumnos) * 100).toFixed(1) : "0.0";
+                            const color = ['text-primary', 'text-success', 'text-danger', 'text-secondary'][indice];
+                            return `<td><span class="${color} fw-bold">${cantidad}</span><span class="text-muted d-block">(${porcentaje}%)</span></td>`;
+                        }).join("");
+                        const filaCorte = document.createElement("tr");
+                        filaCorte.innerHTML = `<td class="text-start">${escaparHtml(nombreCursoDisplay)}</td><td>${nombresCortes[corte]}</td>${celdas}`;
+                        tbodyCortes.appendChild(filaCorte);
+                    });
+                }
 
                 let tr = document.createElement("tr");
                 tr.innerHTML = `
@@ -4443,6 +4503,22 @@
                                     </tr>
                                 </thead>
                                 <tbody id="${tbodyId}"></tbody>
+                            </table>
+                        </div>
+                        <div class="table-responsive p-2 pt-0">
+                            <table class="table table-bordered table-sm text-center mb-0 tabla-estadisticas">
+                                <caption class="caption-top text-muted">Porcentajes sobre el total del curso. Si falta la nota necesaria para esa instancia, se cuenta como pendiente.</caption>
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Curso</th>
+                                        <th>Instancia</th>
+                                        <th class="text-primary">Aprobados (≥7)</th>
+                                        <th class="text-success">Desaprobados (4-6)</th>
+                                        <th class="text-danger">Aplazados (&lt;4)</th>
+                                        <th class="text-secondary">Pendientes</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="${tbodyId}Cortes"></tbody>
                             </table>
                         </div>
                     </div>
@@ -4602,13 +4678,17 @@
                     pdf.text(tituloTurnoPDF, 14, y);
                     y += 4;
 
-                    const tabla = card.querySelector("table");
+                    const tablas = card.querySelectorAll("table");
+                    const tabla = tablas[0];
+                    const tablaCortes = tablas[1];
                     if (!tabla) return;
 
                     const filasCuat = [];
                     const filasInt = [];
+                    const filasCortes = [];
                     const coloresCuat = [];
                     const coloresInt = [];
+                    const coloresCortes = [];
 
                     tabla.querySelectorAll("tbody tr").forEach(fila => {
                         const celdasDom = Array.from(fila.cells);
@@ -4630,6 +4710,20 @@
                         };
                         coloresCuat.push(celdasDom.slice(1, 9).map(obtenerColor));
                         coloresInt.push(celdasDom.slice(9, 16).map(obtenerColor));
+                    });
+                    tablaCortes?.querySelectorAll("tbody tr").forEach(fila => {
+                        const celdasDom = Array.from(fila.cells);
+                        if (!celdasDom.length) return;
+                        filasCortes.push(celdasDom.map(celda =>
+                            limpiarTextoPDF((celda.innerText || celda.textContent).replace(/\n/g, " "))
+                        ));
+                        coloresCortes.push(celdasDom.slice(2).map(celda => {
+                            if (celda.querySelector(".text-primary")) return [13, 110, 253];
+                            if (celda.querySelector(".text-success")) return [25, 135, 84];
+                            if (celda.querySelector(".text-danger")) return [220, 53, 69];
+                            if (celda.querySelector(".text-secondary")) return [108, 117, 125];
+                            return null;
+                        }));
                     });
 
                     const opcionesBase = {
@@ -4698,6 +4792,37 @@
                             data.cell.styles.fontStyle = "bold";
                         }
                     });
+
+                    if (filasCortes.length) {
+                        y = (pdf.lastAutoTable?.finalY || y) + 4;
+                        if (y > altoPagina - 35) {
+                            pdf.addPage();
+                            dibujarEncabezado();
+                            y = 27;
+                        }
+                        pdf.autoTable({
+                            ...opcionesBase,
+                            startY: y,
+                            head: [["Curso", "Instancia", "Aprobados (≥7)", "Desaprobados (4-6)", "Aplazados (<4)", "Pendientes"]],
+                            body: filasCortes,
+                            columnStyles: Object.fromEntries(
+                                Array.from({ length: 6 }, (_, indice) => [
+                                    indice,
+                                    {
+                                        halign: indice === 0 || indice === 1 ? "left" : "center",
+                                        cellWidth: (anchoPagina - 28) / 6
+                                    }
+                                ])
+                            ),
+                            didParseCell: data => {
+                                if (data.section !== "body" || data.column.index < 2) return;
+                                const color = coloresCortes[data.row.index]?.[data.column.index - 2];
+                                if (!color) return;
+                                data.cell.styles.textColor = color;
+                                data.cell.styles.fontStyle = "bold";
+                            }
+                        });
+                    }
 
                     y = (pdf.lastAutoTable?.finalY || y) + 8;
                 });
@@ -4972,23 +5097,26 @@
             pdf.text("Estadísticas del curso", 14, yEstadisticas);
 
             const estadisticas = document.getElementById("tablaEstadisticasCursoPlanilla");
+            const estadisticasCortes = document.getElementById("tablaEstadisticasCursoPlanillaCortes");
             const filasEstadisticasCuat = [];
             const filasEstadisticasInt = [];
+            const filasEstadisticasCortes = [];
             const coloresEstadisticasCuat = [];
             const coloresEstadisticasInt = [];
+            const coloresEstadisticasCortes = [];
+            const obtenerColorEstadistica = celda => {
+                if (celda.querySelector(".text-primary") || celda.classList.contains("text-primary")) return [13, 110, 253];
+                if (celda.querySelector(".text-success") || celda.classList.contains("text-success")) return [25, 135, 84];
+                if (celda.querySelector(".text-danger") || celda.classList.contains("text-danger")) return [220, 53, 69];
+                if (celda.classList.contains("text-secondary") || celda.querySelector(".text-secondary")) return [108, 117, 125];
+                return null;
+            };
             estadisticas?.querySelectorAll("tr").forEach(fila => {
                 const celdas = Array.from(fila.cells).map(celda =>
                     limpiarTextoPDF((celda.innerText || celda.textContent).replace(/\n/g, " "))
                 );
                 if (!celdas.length) return;
                 const celdasDom = Array.from(fila.cells);
-                const obtenerColorEstadistica = celda => {
-                    if (celda.querySelector(".text-primary") || celda.classList.contains("text-primary")) return [13, 110, 253];
-                    if (celda.querySelector(".text-success") || celda.classList.contains("text-success")) return [25, 135, 84];
-                    if (celda.querySelector(".text-danger") || celda.classList.contains("text-danger")) return [220, 53, 69];
-                    if (celda.classList.contains("text-secondary") || celda.querySelector(".text-secondary")) return [108, 117, 125];
-                    return null;
-                };
                 filasEstadisticasCuat.push([
                     celdas[0], celdas[1], celdas[2], celdas[3], celdas[4],
                     celdas[5], celdas[6], celdas[7], celdas[8]
@@ -4999,6 +5127,14 @@
                     celdas[12], celdas[13], celdas[14], celdas[15]
                 ]);
                 coloresEstadisticasInt.push(celdasDom.slice(9, 16).map(obtenerColorEstadistica));
+            });
+            estadisticasCortes?.querySelectorAll("tr").forEach(fila => {
+                const celdasDom = Array.from(fila.cells);
+                if (!celdasDom.length) return;
+                filasEstadisticasCortes.push(celdasDom.map(celda =>
+                    limpiarTextoPDF((celda.innerText || celda.textContent).replace(/\n/g, " "))
+                ));
+                coloresEstadisticasCortes.push(celdasDom.slice(2).map(obtenerColorEstadistica));
             });
 
             pdf.autoTable({
@@ -5039,6 +5175,24 @@
                 didParseCell: data => {
                     if (data.section !== "body" || data.column.index === 0) return;
                     const color = coloresEstadisticasInt[data.row.index]?.[data.column.index - 1];
+                    if (!color) return;
+                    data.cell.styles.textColor = color;
+                    data.cell.styles.fontStyle = "bold";
+                }
+            });
+
+            pdf.autoTable({
+                startY: (pdf.lastAutoTable?.finalY || yEstadisticas + 3) + 5,
+                head: [["Curso", "Instancia", "Aprobados (≥7)", "Desaprobados (4-6)", "Aplazados (<4)", "Pendientes"]],
+                body: filasEstadisticasCortes,
+                theme: "grid",
+                styles: { font: "helvetica", fontSize: 7.2, cellPadding: 0.8, overflow: "linebreak", halign: "center", valign: "middle", minCellHeight: 8 },
+                headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], fontSize: 6.5 },
+                margin: { left: 14, right: 14 },
+                tableWidth: "auto",
+                didParseCell: data => {
+                    if (data.section !== "body" || data.column.index < 2) return;
+                    const color = coloresEstadisticasCortes[data.row.index]?.[data.column.index - 2];
                     if (!color) return;
                     data.cell.styles.textColor = color;
                     data.cell.styles.fontStyle = "bold";
