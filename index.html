@@ -883,11 +883,6 @@
                                                             type="button" onclick="refiltrarPlanilla()">
                                                             Re-filtrar
                                                         </button>
-                                                        <button id="btnMostrarFilasOcultasPlanilla"
-                                                            class="btn btn-outline-secondary btn-sm d-none"
-                                                            type="button" onclick="mostrarFilasOcultasPlanilla()">
-                                                            Mostrar filas ocultas
-                                                        </button>
                                                         <button id="btnToggleMejorPromedio"
                                                             class="btn btn-outline-primary btn-sm" type="button"
                                                             aria-pressed="false" onclick="toggleCasillasMejorPromedio()"
@@ -901,7 +896,12 @@
                                     </div>
                                 </div>
 
-                                <div class="d-flex justify-content-end mb-2">
+                                <div class="d-flex flex-wrap justify-content-end gap-2 mb-2">
+                                    <button id="btnMostrarFilasOcultasPlanilla"
+                                        class="btn btn-outline-secondary btn-sm d-none"
+                                        type="button" onclick="mostrarFilasOcultasPlanilla()">
+                                        Mostrar filas ocultas
+                                    </button>
                                     <div class="dropdown">
                                         <button id="btnColumnasOcultasPlanilla"
                                             class="btn btn-outline-secondary btn-sm dropdown-toggle d-none"
