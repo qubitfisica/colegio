@@ -4554,7 +4554,7 @@
                 pdf.setFontSize(16);
                 pdf.text("Estadísticas Generales por Colegio / Escuela", 30, 13);
                 pdf.setFont("helvetica", "normal");
-                pdf.setFontSize(10);
+                pdf.setFontSize(11);
                 pdf.text(`Ciclo: ${ciclo || "Sin seleccionar"}`, 30, 20);
             };
 
@@ -4581,7 +4581,7 @@
                 }
 
                 pdf.setFont("helvetica", "bold");
-                pdf.setFontSize(13);
+                pdf.setFontSize(14);
                 pdf.text(`Colegio: ${nombreColegio}${cue ? ` · CUE: ${cue}` : ""}`, 14, y);
                 y += 8;
 
@@ -4598,7 +4598,7 @@
                     }
 
                     pdf.setFont("helvetica", "bold");
-                    pdf.setFontSize(11);
+                    pdf.setFontSize(12);
                     pdf.text(tituloTurnoPDF, 14, y);
                     y += 4;
 
@@ -4634,8 +4634,8 @@
 
                     const opcionesBase = {
                         theme: "grid",
-                        styles: { font: "helvetica", fontSize: 6, cellPadding: 0.7, overflow: "linebreak", halign: "center", valign: "middle", minCellHeight: 7 },
-                        headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], halign: "center", valign: "middle", fontSize: 5.5 },
+                        styles: { font: "helvetica", fontSize: 7.5, cellPadding: 0.8, overflow: "linebreak", halign: "center", valign: "middle", minCellHeight: 8 },
+                        headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], halign: "center", valign: "middle", fontSize: 7 },
                         margin: { left: 14, right: 14 },
                         tableWidth: anchoPagina - 28
                     };
@@ -4657,16 +4657,12 @@
                                 }
                             ])
                         ),
-                        didDrawCell: data => {
+                        didParseCell: data => {
                             if (data.section !== "body" || data.column.index === 0) return;
                             const color = coloresCuat[data.row.index]?.[data.column.index - 1];
                             if (!color) return;
-                            pdf.setTextColor(color[0], color[1], color[2]);
-                            pdf.setFont("helvetica", "bold");
-                            pdf.text(String(data.cell.text || "").replace(/\n/g, " "),
-                                data.cell.x + data.cell.width / 2,
-                                data.cell.y + data.cell.height / 2,
-                                { align: "center", baseline: "middle" });
+                            data.cell.styles.textColor = color;
+                            data.cell.styles.fontStyle = "bold";
                         }
                     });
 
@@ -4694,16 +4690,12 @@
                                 }
                             ])
                         ),
-                        didDrawCell: data => {
+                        didParseCell: data => {
                             if (data.section !== "body" || data.column.index === 0) return;
                             const color = coloresInt[data.row.index]?.[data.column.index - 1];
                             if (!color) return;
-                            pdf.setTextColor(color[0], color[1], color[2]);
-                            pdf.setFont("helvetica", "bold");
-                            pdf.text(String(data.cell.text || "").replace(/\n/g, " "),
-                                data.cell.x + data.cell.width / 2,
-                                data.cell.y + data.cell.height / 2,
-                                { align: "center", baseline: "middle" });
+                            data.cell.styles.textColor = color;
+                            data.cell.styles.fontStyle = "bold";
                         }
                     });
 
@@ -4855,10 +4847,10 @@
                 pdf.addImage(logoPDF, "PNG", 14, 5, 12, 12);
             }
             pdf.setFont("helvetica", "bold");
-            pdf.setFontSize(15);
+            pdf.setFontSize(16);
             pdf.text("Planilla de Asistencias y Calificaciones", 30, 13);
             pdf.setFont("helvetica", "normal");
-            pdf.setFontSize(9);
+            pdf.setFontSize(10);
             pdf.text(`Curso: ${nombreCurso}${ciclo ? ` · Ciclo: ${ciclo}` : ""}`, 14, 21);
 
             const datosInstitucionales = [
@@ -4951,33 +4943,27 @@
                 theme: "grid",
                 styles: {
                     font: "helvetica",
-                    fontSize: 6.2,
+                    fontSize: 8,
                     cellPadding: 1.1,
                     overflow: "linebreak",
                     halign: "center",
                     valign: "middle",
                     minCellHeight: 8
                 },
-                headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], halign: "center", valign: "middle" },
+                headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], halign: "center", valign: "middle", fontSize: 7.5 },
                 columnStyles: { 0: { cellWidth: 54, halign: "left" } },
                 margin: { left: 14, right: 14 },
-                didDrawCell: data => {
+                didParseCell: data => {
                     if (data.section !== "body") return;
                     const color = coloresPlanilla[data.row.index]?.[data.column.index];
                     if (!color) return;
-                    pdf.setTextColor(color[0], color[1], color[2]);
-                    pdf.setFont("helvetica", "bold");
-                    pdf.text(
-                        String(data.cell.text || "").replace(/\n/g, " "),
-                        data.cell.x + data.cell.width / 2,
-                        data.cell.y + data.cell.height / 2,
-                        { align: "center", baseline: "middle" }
-                    );
+                    data.cell.styles.textColor = color;
+                    data.cell.styles.fontStyle = "bold";
                 }
             });
 
             pdf.setFont("helvetica", "bold");
-            pdf.setFontSize(11);
+            pdf.setFontSize(12);
             let yEstadisticas = (pdf.lastAutoTable?.finalY || 32) + 8;
             if (yEstadisticas > 185) {
                 pdf.addPage();
@@ -5025,22 +5011,16 @@
                 ]],
                 body: filasEstadisticasCuat,
                 theme: "grid",
-                styles: { font: "helvetica", fontSize: 5.8, cellPadding: 0.7, overflow: "linebreak", halign: "center", valign: "middle", minCellHeight: 7 },
-                headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], fontSize: 5.2 },
+                styles: { font: "helvetica", fontSize: 7.2, cellPadding: 0.8, overflow: "linebreak", halign: "center", valign: "middle", minCellHeight: 8 },
+                headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], fontSize: 6.5 },
                 margin: { left: 14, right: 14 },
                 tableWidth: "auto",
-                didDrawCell: data => {
+                didParseCell: data => {
                     if (data.section !== "body" || data.column.index === 0) return;
                     const color = coloresEstadisticasCuat[data.row.index]?.[data.column.index - 1];
                     if (!color) return;
-                    pdf.setTextColor(color[0], color[1], color[2]);
-                    pdf.setFont("helvetica", "bold");
-                    pdf.text(
-                        String(data.cell.text || "").replace(/\n/g, " "),
-                        data.cell.x + data.cell.width / 2,
-                        data.cell.y + data.cell.height / 2,
-                        { align: "center", baseline: "middle" }
-                    );
+                    data.cell.styles.textColor = color;
+                    data.cell.styles.fontStyle = "bold";
                 }
             });
 
@@ -5052,22 +5032,16 @@
                     "Aprobados /\nAlumnos"]],
                 body: filasEstadisticasInt,
                 theme: "grid",
-                styles: { font: "helvetica", fontSize: 5.8, cellPadding: 0.7, overflow: "linebreak", halign: "center", valign: "middle", minCellHeight: 7 },
-                headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], fontSize: 5.2 },
+                styles: { font: "helvetica", fontSize: 7.2, cellPadding: 0.8, overflow: "linebreak", halign: "center", valign: "middle", minCellHeight: 8 },
+                headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], fontSize: 6.5 },
                 margin: { left: 14, right: 14 },
                 tableWidth: "auto",
-                didDrawCell: data => {
+                didParseCell: data => {
                     if (data.section !== "body" || data.column.index === 0) return;
                     const color = coloresEstadisticasInt[data.row.index]?.[data.column.index - 1];
                     if (!color) return;
-                    pdf.setTextColor(color[0], color[1], color[2]);
-                    pdf.setFont("helvetica", "bold");
-                    pdf.text(
-                        String(data.cell.text || "").replace(/\n/g, " "),
-                        data.cell.x + data.cell.width / 2,
-                        data.cell.y + data.cell.height / 2,
-                        { align: "center", baseline: "middle" }
-                    );
+                    data.cell.styles.textColor = color;
+                    data.cell.styles.fontStyle = "bold";
                 }
             });
 
