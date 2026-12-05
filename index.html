@@ -603,6 +603,11 @@
                             <button class="btn btn-outline-secondary align-self-start text-nowrap"
                                 onclick="document.getElementById('fileImport').click()"
                                 title="Cargar datos desde un archivo">📂 Recuperar</button>
+                            <button id="btnDescargarPlanillaPDF"
+                                class="btn btn-outline-primary align-self-start text-nowrap"
+                                onclick="descargarPlanillaCursoPDF()"
+                                title="Descargar la planilla y las estadísticas del curso seleccionado en PDF."
+                                disabled>📄 Descargar PDF</button>
                         </div>
                         <input type="file" id="fileImport" class="d-none" accept=".json"
                             onchange="importarDatos(event)">
@@ -1897,6 +1902,8 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 
     <script type="text/plain" id="qubitCodigoAplicacion">
 
@@ -3100,6 +3107,8 @@
             });
 
             select.value = datos.cursos[cursoSeleccionado] ? cursoSeleccionado : "";
+            const botonPDF = document.getElementById("btnDescargarPlanillaPDF");
+            if (botonPDF) botonPDF.disabled = !select.value;
             const selectHorario = document.getElementById("horarioCursoEditar");
             if (selectHorario) {
                 const v = selectHorario.value;
@@ -4499,6 +4508,280 @@
             }
 
             actualizarEstadisticas(curso, "tablaEstadisticasCursoPlanilla");
+        }
+
+        function limpiarTextoPDF(texto) {
+            return String(texto ?? "")
+                .replace(/\u00a0/g, " ")
+                .replace(/\s+/g, " ")
+                .replace(/<[^>]*>/g, "")
+                .trim();
+        }
+
+        function textoCeldaPlanillaPDF(celda) {
+            const entrada = celda.querySelector("input, textarea, select");
+            if (entrada) {
+                return limpiarTextoPDF(entrada.value);
+            }
+
+            const botonActivo = Array.from(celda.querySelectorAll("button")).find(boton =>
+                !boton.classList.contains("btn-outline-success")
+                && !boton.classList.contains("btn-outline-danger")
+                && !boton.classList.contains("btn-outline-warning")
+                && (boton.classList.contains("btn-success")
+                    || boton.classList.contains("btn-danger")
+                    || boton.classList.contains("btn-warning"))
+            );
+            if (botonActivo) return limpiarTextoPDF(botonActivo.textContent);
+
+            return limpiarTextoPDF(celda.innerText || celda.textContent);
+        }
+
+        async function cargarLogoPDF() {
+            try {
+                const respuesta = await fetch("logoQubit.svg");
+                if (!respuesta.ok) return null;
+                const svgBlob = await respuesta.blob();
+                const url = URL.createObjectURL(svgBlob);
+
+                const imagen = await new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = reject;
+                    img.src = url;
+                });
+
+                const lienzo = document.createElement("canvas");
+                lienzo.width = 500;
+                lienzo.height = 500;
+                const contexto = lienzo.getContext("2d");
+                contexto.clearRect(0, 0, lienzo.width, lienzo.height);
+                contexto.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+                URL.revokeObjectURL(url);
+                return lienzo.toDataURL("image/png");
+            } catch (_) {
+                return null;
+            }
+        }
+
+        async function descargarPlanillaCursoPDF() {
+            const curso = document.getElementById("curso")?.value || "";
+            if (!curso) {
+                mostrarMensaje("Atención", "Seleccione un curso para descargar su planilla.");
+                return;
+            }
+
+            if (!window.jspdf?.jsPDF) {
+                mostrarMensaje("PDF no disponible", "No se pudo cargar el generador de PDF. Verifique la conexión a Internet.");
+                return;
+            }
+
+            mostrar();
+
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+            const nombreCurso = curso.replace(/ - Turno.*$/, "");
+            const ciclo = document.getElementById("cicloEscolar")?.value || "";
+            const info = datos.infoCursos?.[curso] || {};
+            const colegio = info.colegio || "";
+            const cue = colegio ? (rawData.colegios?.[colegio]?.cue || "") : "";
+            const pageHeight = pdf.internal.pageSize.getHeight();
+
+            pdf.setProperties({
+                title: `Planilla y estadisticas - ${nombreCurso}`,
+                subject: "Planilla de asistencias y calificaciones",
+                author: "Qubit - Gestión de Alumnos"
+            });
+
+            const logoPDF = await cargarLogoPDF();
+            if (logoPDF) {
+                pdf.addImage(logoPDF, "PNG", 14, 5, 12, 12);
+            }
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(15);
+            pdf.text("Planilla de Asistencias y Calificaciones", 30, 13);
+            pdf.setFont("helvetica", "normal");
+            pdf.setFontSize(9);
+            pdf.text(`Curso: ${nombreCurso}${ciclo ? ` · Ciclo: ${ciclo}` : ""}`, 14, 21);
+
+            const datosInstitucionales = [
+                `Colegio: ${colegio || "Sin completar"}`,
+                `CUE: ${cue || "Sin completar"}`,
+                `Plaza: ${info.plaza || "Sin completar"}`,
+                `Norma: ${info.normaLegal || "Sin completar"}`
+            ];
+            pdf.text(datosInstitucionales.join(" · "), 14, 27);
+
+            const tablaPlanilla = document.getElementById("tablaExportar");
+            const filasPlanilla = [];
+            const coloresPlanilla = [];
+            let tieneColumnaDinamica = false;
+
+            tablaPlanilla?.querySelectorAll("tbody tr[data-alumno-index]").forEach(fila => {
+                const celdas = Array.from(fila.cells);
+                tieneColumnaDinamica = celdas.length === 12;
+                const indiceAlumno = Number(fila.dataset.alumnoIndex);
+                const alumno = datos.cursos?.[curso]?.[indiceAlumno];
+                if (!alumno) return;
+
+                let nombreAlumno = String(alumno.nombre || "").trim().toUpperCase();
+                if (nombreAlumno.includes(",")) {
+                    const [apellido, ...nombres] = nombreAlumno.split(",");
+                    nombreAlumno = `${apellido.trim()}, ${nombres.join(",").trim()}`.replace(/,\s*,/g, ",");
+                }
+
+                const valores = celdas.map(celda => textoCeldaPlanillaPDF(celda));
+                const filaPdf = [`${indiceAlumno + 1}. ${nombreAlumno}`, ...valores.slice(1)];
+                filasPlanilla.push(filaPdf);
+                coloresPlanilla.push(celdas.slice(1).map(celda => {
+                    if (celda.classList.contains("text-primary") || celda.querySelector(".text-primary")) return [13, 110, 253];
+                    if (celda.classList.contains("text-success") || celda.querySelector(".text-success")) return [25, 135, 84];
+                    if (celda.classList.contains("text-danger") || celda.querySelector(".text-danger")) return [220, 53, 69];
+                    if (celda.classList.contains("text-warning") || celda.querySelector(".text-warning")) return [204, 143, 0];
+                    if (celda.innerHTML?.includes("#fd7e14")) return [253, 126, 20];
+                    return null;
+                }));
+            });
+
+            const encabezadosPlanilla = tieneColumnaDinamica
+                ? ["Alumno", "Asist./Inst.", "1° C - % Asist.", "1° C - Inst. Comp.", "1° C - Nota",
+                    "2° C - % Asist.", "2° C - Inst. Comp.", "2° C - Nota", "Prom. Cuatrim.",
+                    "Diciembre", "Febrero", "Prom. Final"]
+                : ["Alumno", "1° C - % Asist.", "1° C - Inst. Comp.", "1° C - Nota",
+                    "2° C - % Asist.", "2° C - Inst. Comp.", "2° C - Nota", "Prom. Cuatrim.",
+                    "Diciembre", "Febrero", "Prom. Final"];
+
+            pdf.autoTable({
+                startY: 32,
+                head: [encabezadosPlanilla],
+                body: filasPlanilla,
+                theme: "grid",
+                styles: {
+                    font: "helvetica",
+                    fontSize: 6.2,
+                    cellPadding: 1.1,
+                    overflow: "linebreak",
+                    halign: "center",
+                    valign: "middle"
+                },
+                headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], halign: "center", valign: "middle" },
+                columnStyles: { 0: { cellWidth: 54, halign: "left" } },
+                margin: { left: 14, right: 14 },
+                didDrawPage: () => {
+                    pdf.setFontSize(7);
+                    pdf.setTextColor(100);
+                    pdf.text("Qubit - Gestión de Alumnos", 14, pageHeight - 8);
+                    pdf.text("Profesor en Física Augusto Rodrigo Alterats", pdf.internal.pageSize.getWidth() - 14, pageHeight - 8, { align: "right" });
+                },
+                didDrawCell: data => {
+                    if (data.section !== "body" || data.column.index === 0) return;
+                    const color = coloresPlanilla[data.row.index]?.[data.column.index - 1];
+                    if (!color) return;
+                    pdf.setTextColor(color[0], color[1], color[2]);
+                    pdf.setFont("helvetica", "bold");
+                    pdf.text(
+                        String(data.cell.text || "").replace(/\n/g, " "),
+                        data.cell.x + data.cell.width / 2,
+                        data.cell.y + data.cell.height / 2,
+                        { align: "center", baseline: "middle" }
+                    );
+                }
+            });
+
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(11);
+            let yEstadisticas = (pdf.lastAutoTable?.finalY || 32) + 8;
+            if (yEstadisticas > 185) {
+                pdf.addPage();
+                yEstadisticas = 14;
+            }
+            pdf.text("Estadísticas del curso", 14, yEstadisticas);
+
+            const estadisticas = document.getElementById("tablaEstadisticasCursoPlanilla");
+            const filasEstadisticasCuat = [];
+            const filasEstadisticasInt = [];
+            const coloresEstadisticasCuat = [];
+            const coloresEstadisticasInt = [];
+            estadisticas?.querySelectorAll("tr").forEach(fila => {
+                const celdas = Array.from(fila.cells).map(celda =>
+                    limpiarTextoPDF((celda.innerText || celda.textContent).replace(/\n/g, " "))
+                );
+                if (!celdas.length) return;
+                const celdasDom = Array.from(fila.cells);
+                const obtenerColorEstadistica = celda => {
+                    if (celda.querySelector(".text-primary") || celda.classList.contains("text-primary")) return [13, 110, 253];
+                    if (celda.querySelector(".text-success") || celda.classList.contains("text-success")) return [25, 135, 84];
+                    if (celda.querySelector(".text-danger") || celda.classList.contains("text-danger")) return [220, 53, 69];
+                    if (celda.classList.contains("text-secondary") || celda.querySelector(".text-secondary")) return [108, 117, 125];
+                    return null;
+                };
+                filasEstadisticasCuat.push([
+                    celdas[0], celdas[1], celdas[2], celdas[3], celdas[4],
+                    celdas[5], celdas[6], celdas[7], celdas[8]
+                ]);
+                coloresEstadisticasCuat.push(celdasDom.slice(1, 9).map(obtenerColorEstadistica));
+                filasEstadisticasInt.push([
+                    celdas[0], celdas[9], celdas[10], celdas[11],
+                    celdas[12], celdas[13], celdas[14], celdas[15]
+                ]);
+                coloresEstadisticasInt.push(celdasDom.slice(9, 16).map(obtenerColorEstadistica));
+            });
+
+            pdf.autoTable({
+                startY: yEstadisticas + 3,
+                head: [[
+                    "Curso", "1° C - %", "1° C - A", "1° C - B", "1° C - C",
+                    "2° C - %", "2° C - A", "2° C - B", "2° C - C"
+                ]],
+                body: filasEstadisticasCuat,
+                theme: "grid",
+                styles: { font: "helvetica", fontSize: 5.8, cellPadding: 0.7, overflow: "linebreak", halign: "center", valign: "middle" },
+                headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85] },
+                margin: { left: 14, right: 14 },
+                tableWidth: "auto",
+                didDrawCell: data => {
+                    if (data.section !== "body" || data.column.index === 0) return;
+                    const color = coloresEstadisticasCuat[data.row.index]?.[data.column.index - 1];
+                    if (!color) return;
+                    pdf.setTextColor(color[0], color[1], color[2]);
+                    pdf.setFont("helvetica", "bold");
+                    pdf.text(
+                        String(data.cell.text || "").replace(/\n/g, " "),
+                        data.cell.x + data.cell.width / 2,
+                        data.cell.y + data.cell.height / 2,
+                        { align: "center", baseline: "middle" }
+                    );
+                }
+            });
+
+            pdf.autoTable({
+                startY: (pdf.lastAutoTable?.finalY || yEstadisticas + 3) + 5,
+                head: [["Curso", "Dic - A", "Dic - B", "Dic - C", "Feb - A", "Feb - B", "Feb - C", "Aprob. / Alumnos"]],
+                body: filasEstadisticasInt,
+                theme: "grid",
+                styles: { font: "helvetica", fontSize: 5.8, cellPadding: 0.7, overflow: "linebreak", halign: "center", valign: "middle" },
+                headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85] },
+                margin: { left: 14, right: 14 },
+                tableWidth: "auto",
+                didDrawCell: data => {
+                    if (data.section !== "body" || data.column.index === 0) return;
+                    const color = coloresEstadisticasInt[data.row.index]?.[data.column.index - 1];
+                    if (!color) return;
+                    pdf.setTextColor(color[0], color[1], color[2]);
+                    pdf.setFont("helvetica", "bold");
+                    pdf.text(
+                        String(data.cell.text || "").replace(/\n/g, " "),
+                        data.cell.x + data.cell.width / 2,
+                        data.cell.y + data.cell.height / 2,
+                        { align: "center", baseline: "middle" }
+                    );
+                }
+            });
+
+            const nombreArchivo = `${nombreCurso || "curso"}-${ciclo || "ciclo"}-planilla.pdf`
+                .replace(/[^\w.\-áéíóúñÁÉÍÓÚÑ ]/g, "")
+                .replace(/\s+/g, "-");
+            pdf.save(nombreArchivo);
         }
 
         function valorNumericoFiltro(valor) {
@@ -6723,6 +7006,8 @@ ${celdaDinamicaHTML}
         document.getElementById("curso").addEventListener("change", () => {
             alumnosExentosFiltroPlanilla.clear();
             actualizarBotonRefiltrarPlanilla();
+            const botonPDF = document.getElementById("btnDescargarPlanillaPDF");
+            if (botonPDF) botonPDF.disabled = !document.getElementById("curso").value;
             mostrar();
             renderPlanificador();
             renderPrograma();
