@@ -235,22 +235,44 @@
         }
 
         /* Rebordes de cada período en las estadísticas generales y del curso. */
-        .tabla-estadisticas>thead>tr:first-child>th[colspan] {
+        .tabla-estadisticas:not(.tabla-cortes-acumulados)>thead>tr:first-child>th[colspan] {
             border: 2px solid #adb5bd;
         }
 
-        .tabla-estadisticas>thead>tr:nth-child(2)>th:is(:nth-child(1), :nth-child(5), :nth-child(9), :nth-child(12)),
-        .tabla-estadisticas>tbody>tr> :is(:nth-child(2), :nth-child(6), :nth-child(10), :nth-child(13)) {
+        .tabla-estadisticas:not(.tabla-cortes-acumulados)>thead>tr:nth-child(2)>th:is(:nth-child(1), :nth-child(5), :nth-child(9), :nth-child(12)),
+        .tabla-estadisticas:not(.tabla-cortes-acumulados)>tbody>tr> :is(:nth-child(2), :nth-child(6), :nth-child(10), :nth-child(13)) {
             border-left: 2px solid #adb5bd;
         }
 
-        .tabla-estadisticas>thead>tr:nth-child(2)>th:last-child,
-        .tabla-estadisticas>tbody>tr> :nth-child(15) {
+        .tabla-estadisticas:not(.tabla-cortes-acumulados)>thead>tr:nth-child(2)>th:last-child,
+        .tabla-estadisticas:not(.tabla-cortes-acumulados)>tbody>tr> :nth-child(15) {
             border-right: 2px solid #adb5bd;
         }
 
-        .tabla-estadisticas>tbody>tr:last-child> :nth-child(n+2):nth-child(-n+15) {
+        .tabla-estadisticas:not(.tabla-cortes-acumulados)>tbody>tr:last-child> :nth-child(n+2):nth-child(-n+15) {
             border-bottom: 2px solid #adb5bd;
+        }
+
+        .tabla-cortes-acumulados>tbody>tr.grupo-curso-inicio>td {
+            border-top: 2px solid #adb5bd;
+        }
+
+        .tabla-cortes-acumulados>tbody>tr.grupo-curso-fin>td {
+            border-bottom: 2px solid #adb5bd;
+        }
+
+        .tabla-cortes-acumulados>tbody>tr>td:first-child {
+            border-left: 2px solid #adb5bd;
+        }
+
+        .tabla-cortes-acumulados>tbody>tr>td:last-child {
+            border-right: 2px solid #adb5bd;
+        }
+
+        .tabla-cortes-acumulados>tbody>tr>td.celda-curso-combinada {
+            border-right: 2px solid #adb5bd;
+            background-color: #f8f9fa;
+            font-weight: 600;
         }
 
         /* Ocultar flechas de campos numéricos para ahorrar espacio */
@@ -982,7 +1004,7 @@
                                                 </div>
                                                 <h3 class="h6 mt-3">Resultados acumulados por instancia</h3>
                                                 <div class="table-responsive">
-                                                    <table class="table table-bordered table-sm text-center mb-0 tabla-estadisticas">
+                                                    <table class="table table-bordered table-sm text-center mb-0 tabla-estadisticas tabla-cortes-acumulados">
                                                         <caption class="caption-top text-muted">Porcentajes sobre el total del curso. Si falta la nota necesaria para esa instancia, se cuenta como pendiente.</caption>
                                                         <thead class="table-light">
                                                             <tr>
@@ -4364,14 +4386,19 @@
                         dic: "Acumulado hasta diciembre",
                         feb: "Acumulado hasta febrero"
                     };
-                    Object.entries(cortesAcumulados).forEach(([corte, cantidades]) => {
+                    Object.entries(cortesAcumulados).forEach(([corte, cantidades], indiceCorte) => {
                         const celdas = cantidades.map((cantidad, indice) => {
                             const porcentaje = totalAlumnos ? ((cantidad / totalAlumnos) * 100).toFixed(1) : "0.0";
                             const color = ['text-primary', 'text-success', 'text-danger', 'text-secondary'][indice];
                             return `<td><span class="${color} fw-bold">${cantidad}</span><span class="text-muted d-block">(${porcentaje}%)</span></td>`;
                         }).join("");
                         const filaCorte = document.createElement("tr");
-                        filaCorte.innerHTML = `<td class="text-start">${escaparHtml(nombreCursoDisplay)}</td><td>${nombresCortes[corte]}</td>${celdas}`;
+                        const celdaCurso = indiceCorte === 0
+                            ? `<td rowspan="${Object.keys(cortesAcumulados).length}" class="celda-curso-combinada text-start align-middle">${escaparHtml(nombreCursoDisplay)}</td>`
+                            : "";
+                        filaCorte.classList.toggle("grupo-curso-inicio", indiceCorte === 0);
+                        filaCorte.classList.toggle("grupo-curso-fin", indiceCorte === Object.keys(cortesAcumulados).length - 1);
+                        filaCorte.innerHTML = `${celdaCurso}<td>${nombresCortes[corte]}</td>${celdas}`;
                         tbodyCortes.appendChild(filaCorte);
                     });
                 }
@@ -4506,7 +4533,7 @@
                             </table>
                         </div>
                         <div class="table-responsive p-2 pt-0">
-                            <table class="table table-bordered table-sm text-center mb-0 tabla-estadisticas">
+                            <table class="table table-bordered table-sm text-center mb-0 tabla-estadisticas tabla-cortes-acumulados">
                                 <caption class="caption-top text-muted">Porcentajes sobre el total del curso. Si falta la nota necesaria para esa instancia, se cuenta como pendiente.</caption>
                                 <thead class="table-light">
                                     <tr>
@@ -4711,13 +4738,17 @@
                         coloresCuat.push(celdasDom.slice(1, 9).map(obtenerColor));
                         coloresInt.push(celdasDom.slice(9, 16).map(obtenerColor));
                     });
+                    let cursoCorteActual = "";
                     tablaCortes?.querySelectorAll("tbody tr").forEach(fila => {
                         const celdasDom = Array.from(fila.cells);
-                        if (!celdasDom.length) return;
-                        filasCortes.push(celdasDom.map(celda =>
+                        if (celdasDom.length !== 5 && celdasDom.length !== 6) return;
+                        const celdas = celdasDom.map(celda =>
                             limpiarTextoPDF((celda.innerText || celda.textContent).replace(/\n/g, " "))
-                        ));
-                        coloresCortes.push(celdasDom.slice(2).map(celda => {
+                        );
+                        if (celdasDom.length === 6) cursoCorteActual = celdas[0];
+                        else celdas.unshift(cursoCorteActual);
+                        filasCortes.push(celdas);
+                        coloresCortes.push(celdasDom.slice(celdasDom.length === 6 ? 2 : 1).map(celda => {
                             if (celda.querySelector(".text-primary")) return [13, 110, 253];
                             if (celda.querySelector(".text-success")) return [25, 135, 84];
                             if (celda.querySelector(".text-danger")) return [220, 53, 69];
@@ -5128,13 +5159,17 @@
                 ]);
                 coloresEstadisticasInt.push(celdasDom.slice(9, 16).map(obtenerColorEstadistica));
             });
+            let cursoEstadisticaCorteActual = "";
             estadisticasCortes?.querySelectorAll("tr").forEach(fila => {
                 const celdasDom = Array.from(fila.cells);
-                if (!celdasDom.length) return;
-                filasEstadisticasCortes.push(celdasDom.map(celda =>
+                if (celdasDom.length !== 5 && celdasDom.length !== 6) return;
+                const celdas = celdasDom.map(celda =>
                     limpiarTextoPDF((celda.innerText || celda.textContent).replace(/\n/g, " "))
-                ));
-                coloresEstadisticasCortes.push(celdasDom.slice(2).map(obtenerColorEstadistica));
+                );
+                if (celdasDom.length === 6) cursoEstadisticaCorteActual = celdas[0];
+                else celdas.unshift(cursoEstadisticaCorteActual);
+                filasEstadisticasCortes.push(celdas);
+                coloresEstadisticasCortes.push(celdasDom.slice(celdasDom.length === 6 ? 2 : 1).map(obtenerColorEstadistica));
             });
 
             pdf.autoTable({
