@@ -1497,7 +1497,14 @@
                 tabindex="0">
 
                 <div class="mt-3">
-                    <h5 class="mb-3 fw-bold">📊 Estadísticas Generales por Colegio / Escuela</h5>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h5 class="mb-0 fw-bold">📊 Estadísticas Generales por Colegio / Escuela</h5>
+                        <button class="btn btn-outline-primary btn-sm"
+                            onclick="descargarEstadisticasGeneralesPDF()"
+                            title="Descargar todas las estadísticas generales en PDF">
+                            📄 Descargar PDF general
+                        </button>
+                    </div>
                     <div class="accordion" id="estadisticasAcordeon"></div>
                 </div>
             </div>
@@ -4443,16 +4450,24 @@
                 }).join("");
 
                 return `
-            <div class="accordion-item">
+            <div class="accordion-item" data-colegio="${escaparHtml(colegio)}">
                 <h2 class="accordion-header" id="heading_${idColegio}">
-                    <button class="accordion-button fw-semibold" type="button"
-                            data-bs-toggle="collapse" data-bs-target="#${idColegio}"
-                            aria-expanded="true" aria-controls="${idColegio}" title="Mostrar u ocultar las estadísticas de este colegio.">
-                        🏫 ${escaparHtml(colegio)}${detalle}
-                        <span class="badge text-bg-secondary ms-auto me-2">
-                            ${cantidadCursos} ${cantidadCursos === 1 ? "curso" : "cursos"}
-                        </span>
-                    </button>
+                    <div class="d-flex align-items-stretch">
+                        <button class="accordion-button fw-semibold flex-grow-1" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#${idColegio}"
+                                aria-expanded="true" aria-controls="${idColegio}" title="Mostrar u ocultar las estadísticas de este colegio.">
+                            🏫 ${escaparHtml(colegio)}${detalle}
+                            <span class="badge text-bg-secondary ms-auto me-2">
+                                ${cantidadCursos} ${cantidadCursos === 1 ? "curso" : "cursos"}
+                            </span>
+                        </button>
+                        <button class="btn btn-outline-primary border-start rounded-0 px-3"
+                            type="button"
+                            onclick="event.stopPropagation(); descargarEstadisticasColegioPDF('${idColegio}')"
+                            title="Descargar las estadísticas de ${escaparHtml(colegio)} en PDF">
+                            📄
+                        </button>
+                    </div>
                 </h2>
                 <div id="${idColegio}" class="accordion-collapse collapse show"
                      aria-labelledby="heading_${idColegio}">
@@ -4488,6 +4503,199 @@
                     );
                 });
             });
+        }
+
+        async function descargarEstadisticasColegioPDF(idColegio) {
+            const contenedor = document.getElementById("estadisticasAcordeon");
+            const item = idColegio ? document.getElementById(idColegio)?.closest(".accordion-item") : null;
+            await crearPDFEstadisticasGenerales(item ? [item] : []);
+        }
+
+        async function descargarEstadisticasGeneralesPDF() {
+            const items = Array.from(document.querySelectorAll("#estadisticasAcordeon > .accordion-item"));
+            await crearPDFEstadisticasGenerales(items);
+        }
+
+        async function crearPDFEstadisticasGenerales(items) {
+            if (!window.jspdf?.jsPDF) {
+                mostrarMensaje("PDF no disponible", "No se pudo cargar el generador de PDF. Verifique la conexión a Internet.");
+                return;
+            }
+            if (!items.length) {
+                mostrarMensaje("Sin estadísticas", "No hay colegios o cursos con estadísticas para descargar.");
+                return;
+            }
+
+            actualizarEstadisticasGeneralesPorColegio();
+
+            const nombresItems = items.map(item => item.dataset.colegio || "").filter(Boolean);
+            items = nombresItems.length
+                ? nombresItems.map(nombre => Array.from(
+                    document.querySelectorAll("#estadisticasAcordeon > .accordion-item")
+                ).find(itemActual => itemActual.dataset.colegio === nombre)).filter(Boolean)
+                : Array.from(document.querySelectorAll("#estadisticasAcordeon > .accordion-item"));
+
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+            const anchoPagina = pdf.internal.pageSize.getWidth();
+            const altoPagina = pdf.internal.pageSize.getHeight();
+            const ciclo = document.getElementById("cicloEscolar")?.value || "";
+            const logoPDF = await cargarLogoPDF();
+
+            pdf.setProperties({
+                title: `Estadísticas generales - Ciclo ${ciclo}`,
+                subject: "Estadísticas generales por colegio y escuela",
+                author: "Qubit - Gestión de Alumnos"
+            });
+
+            const dibujarEncabezado = () => {
+                if (logoPDF) pdf.addImage(logoPDF, "PNG", 14, 5, 12, 12);
+                pdf.setFont("helvetica", "bold");
+                pdf.setFontSize(15);
+                pdf.text("Estadísticas Generales por Colegio / Escuela", 30, 13);
+                pdf.setFont("helvetica", "normal");
+                pdf.setFontSize(9);
+                pdf.text(`Ciclo: ${ciclo || "Sin seleccionar"}`, 30, 20);
+            };
+
+            const dibujarPie = () => {
+                pdf.setFontSize(7);
+                pdf.setTextColor(100);
+                pdf.text("Qubit - Gestión de Alumnos", 14, altoPagina - 8);
+                pdf.text("Profesor en Física Augusto Rodrigo Alterats", anchoPagina - 14, altoPagina - 8, { align: "right" });
+            };
+
+            dibujarEncabezado();
+            let y = 27;
+
+            items.forEach((item, indiceColegio) => {
+                const nombreColegio = item.dataset.colegio || "Sin colegio asignado";
+                const cue = nombreColegio !== "Sin colegio asignado"
+                    ? (rawData.colegios?.[nombreColegio]?.cue || "")
+                    : "";
+
+                if (indiceColegio > 0) {
+                    pdf.addPage();
+                    dibujarEncabezado();
+                    y = 27;
+                }
+
+                pdf.setFont("helvetica", "bold");
+                pdf.setFontSize(12);
+                pdf.text(`Colegio: ${nombreColegio}${cue ? ` · CUE: ${cue}` : ""}`, 14, y);
+                y += 8;
+
+                item.querySelectorAll(".card").forEach(card => {
+                    const tituloTurno = limpiarTextoPDF(card.querySelector(".card-header")?.innerText || "Turno");
+                    const tituloTurnoPDF = tituloTurno
+                        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
+                        .replace(/\s{2,}/g, " ")
+                        .trim();
+                    if (y > altoPagina - 45) {
+                        pdf.addPage();
+                        dibujarEncabezado();
+                        y = 27;
+                    }
+
+                    pdf.setFont("helvetica", "bold");
+                    pdf.setFontSize(10);
+                    pdf.text(tituloTurnoPDF, 14, y);
+                    y += 4;
+
+                    const tabla = card.querySelector("table");
+                    if (!tabla) return;
+
+                    const filasCuat = [];
+                    const filasInt = [];
+                    const coloresCuat = [];
+                    const coloresInt = [];
+
+                    tabla.querySelectorAll("tbody tr").forEach(fila => {
+                        const celdasDom = Array.from(fila.cells);
+                        if (!celdasDom.length) return;
+                        const celdas = celdasDom.map(celda =>
+                            limpiarTextoPDF((celda.innerText || celda.textContent).replace(/\n/g, " "))
+                        );
+                        filasCuat.push([celdas[0], celdas[1], celdas[2], celdas[3], celdas[4],
+                            celdas[5], celdas[6], celdas[7], celdas[8]]);
+                        filasInt.push([celdas[0], celdas[9], celdas[10], celdas[11],
+                            celdas[12], celdas[13], celdas[14], celdas[15]]);
+
+                        const obtenerColor = celda => {
+                            if (celda.querySelector(".text-primary") || celda.classList.contains("text-primary")) return [13, 110, 253];
+                            if (celda.querySelector(".text-success") || celda.classList.contains("text-success")) return [25, 135, 84];
+                            if (celda.querySelector(".text-danger") || celda.classList.contains("text-danger")) return [220, 53, 69];
+                            if (celda.querySelector(".text-secondary") || celda.classList.contains("text-secondary")) return [108, 117, 125];
+                            return null;
+                        };
+                        coloresCuat.push(celdasDom.slice(1, 9).map(obtenerColor));
+                        coloresInt.push(celdasDom.slice(9, 16).map(obtenerColor));
+                    });
+
+                    const opcionesBase = {
+                        theme: "grid",
+                        styles: { font: "helvetica", fontSize: 5.4, cellPadding: 0.7, overflow: "linebreak", halign: "center", valign: "middle" },
+                        headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], halign: "center", valign: "middle" },
+                        margin: { left: 14, right: 14 }
+                    };
+
+                    pdf.autoTable({
+                        ...opcionesBase,
+                        startY: y + 2,
+                        head: [["Curso", "1° C - %", "1° C - A", "1° C - B", "1° C - C",
+                            "2° C - %", "2° C - A", "2° C - B", "2° C - C"]],
+                        body: filasCuat,
+                        columnStyles: { 0: { halign: "left", cellWidth: 55 } },
+                        didDrawPage: dibujarPie,
+                        didDrawCell: data => {
+                            if (data.section !== "body" || data.column.index === 0) return;
+                            const color = coloresCuat[data.row.index]?.[data.column.index - 1];
+                            if (!color) return;
+                            pdf.setTextColor(color[0], color[1], color[2]);
+                            pdf.setFont("helvetica", "bold");
+                            pdf.text(String(data.cell.text || "").replace(/\n/g, " "),
+                                data.cell.x + data.cell.width / 2,
+                                data.cell.y + data.cell.height / 2,
+                                { align: "center", baseline: "middle" });
+                        }
+                    });
+
+                    y = (pdf.lastAutoTable?.finalY || y + 2) + 4;
+                    if (y > altoPagina - 35) {
+                        pdf.addPage();
+                        dibujarEncabezado();
+                        y = 27;
+                    }
+
+                    pdf.autoTable({
+                        ...opcionesBase,
+                        startY: y,
+                        head: [["Curso", "Dic - A", "Dic - B", "Dic - C", "Feb - A", "Feb - B", "Feb - C", "Aprob. / Alumnos"]],
+                        body: filasInt,
+                        columnStyles: { 0: { halign: "left", cellWidth: 55 } },
+                        didDrawPage: dibujarPie,
+                        didDrawCell: data => {
+                            if (data.section !== "body" || data.column.index === 0) return;
+                            const color = coloresInt[data.row.index]?.[data.column.index - 1];
+                            if (!color) return;
+                            pdf.setTextColor(color[0], color[1], color[2]);
+                            pdf.setFont("helvetica", "bold");
+                            pdf.text(String(data.cell.text || "").replace(/\n/g, " "),
+                                data.cell.x + data.cell.width / 2,
+                                data.cell.y + data.cell.height / 2,
+                                { align: "center", baseline: "middle" });
+                        }
+                    });
+
+                    y = (pdf.lastAutoTable?.finalY || y) + 8;
+                });
+            });
+
+            dibujarPie();
+            const nombreArchivo = `estadisticas-generales-${ciclo || "ciclo"}.pdf`
+                .replace(/[^\w.\-áéíóúñÁÉÍÓÚÑ ]/g, "")
+                .replace(/\s+/g, "-");
+            descargarBlobPDF(pdf, nombreArchivo);
         }
 
         function actualizarEstadisticasCursoPlanilla() {
@@ -4562,6 +4770,20 @@
             } catch (_) {
                 return null;
             }
+        }
+
+        function descargarBlobPDF(pdf, nombreArchivo) {
+            const contenidoPDF = pdf.output("arraybuffer");
+            const blob = new Blob([contenidoPDF], { type: "application/pdf" });
+            const url = URL.createObjectURL(blob);
+            const enlace = document.createElement("a");
+            enlace.href = url;
+            enlace.download = nombreArchivo;
+            enlace.type = "application/pdf";
+            document.body.appendChild(enlace);
+            enlace.click();
+            enlace.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
         }
 
         async function descargarPlanillaCursoPDF() {
@@ -4781,7 +5003,7 @@
             const nombreArchivo = `${nombreCurso || "curso"}-${ciclo || "ciclo"}-planilla.pdf`
                 .replace(/[^\w.\-áéíóúñÁÉÍÓÚÑ ]/g, "")
                 .replace(/\s+/g, "-");
-            pdf.save(nombreArchivo);
+            descargarBlobPDF(pdf, nombreArchivo);
         }
 
         function valorNumericoFiltro(valor) {
