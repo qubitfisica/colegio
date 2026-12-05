@@ -4551,10 +4551,10 @@
             const dibujarEncabezado = () => {
                 if (logoPDF) pdf.addImage(logoPDF, "PNG", 14, 5, 12, 12);
                 pdf.setFont("helvetica", "bold");
-                pdf.setFontSize(15);
+                pdf.setFontSize(16);
                 pdf.text("Estadísticas Generales por Colegio / Escuela", 30, 13);
                 pdf.setFont("helvetica", "normal");
-                pdf.setFontSize(9);
+                pdf.setFontSize(10);
                 pdf.text(`Ciclo: ${ciclo || "Sin seleccionar"}`, 30, 20);
             };
 
@@ -4581,7 +4581,7 @@
                 }
 
                 pdf.setFont("helvetica", "bold");
-                pdf.setFontSize(12);
+                pdf.setFontSize(13);
                 pdf.text(`Colegio: ${nombreColegio}${cue ? ` · CUE: ${cue}` : ""}`, 14, y);
                 y += 8;
 
@@ -4598,7 +4598,7 @@
                     }
 
                     pdf.setFont("helvetica", "bold");
-                    pdf.setFontSize(10);
+                    pdf.setFontSize(11);
                     pdf.text(tituloTurnoPDF, 14, y);
                     y += 4;
 
@@ -4634,19 +4634,29 @@
 
                     const opcionesBase = {
                         theme: "grid",
-                        styles: { font: "helvetica", fontSize: 5.4, cellPadding: 0.7, overflow: "linebreak", halign: "center", valign: "middle" },
-                        headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], halign: "center", valign: "middle" },
-                        margin: { left: 14, right: 14 }
+                        styles: { font: "helvetica", fontSize: 6, cellPadding: 0.7, overflow: "linebreak", halign: "center", valign: "middle", minCellHeight: 7 },
+                        headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], halign: "center", valign: "middle", fontSize: 5.5 },
+                        margin: { left: 14, right: 14 },
+                        tableWidth: anchoPagina - 28
                     };
 
                     pdf.autoTable({
                         ...opcionesBase,
                         startY: y + 2,
-                        head: [["Curso", "1° C - %", "1° C - A", "1° C - B", "1° C - C",
-                            "2° C - %", "2° C - A", "2° C - B", "2° C - C"]],
+                        head: [["Curso", "1° C - % Asist.\n(Inasistencias)",
+                            "1° C - A\nAprobados (nota 7 o más)", "1° C - B\nDesaprob. (nota 4-6)", "1° C - C\nAplazados (nota menor a 4)",
+                            "2° C - % Asist.\n(Inasistencias)",
+                            "2° C - A\nAprobados (nota 7 o más)", "2° C - B\nDesaprob. (nota 4-6)", "2° C - C\nAplazados (nota menor a 4)"]],
                         body: filasCuat,
-                        columnStyles: { 0: { halign: "left", cellWidth: 55 } },
-                        didDrawPage: dibujarPie,
+                        columnStyles: Object.fromEntries(
+                            Array.from({ length: 9 }, (_, indice) => [
+                                indice,
+                                {
+                                    halign: indice === 0 ? "left" : "center",
+                                    cellWidth: (anchoPagina - 28) / 9
+                                }
+                            ])
+                        ),
                         didDrawCell: data => {
                             if (data.section !== "body" || data.column.index === 0) return;
                             const color = coloresCuat[data.row.index]?.[data.column.index - 1];
@@ -4670,10 +4680,20 @@
                     pdf.autoTable({
                         ...opcionesBase,
                         startY: y,
-                        head: [["Curso", "Dic - A", "Dic - B", "Dic - C", "Feb - A", "Feb - B", "Feb - C", "Aprob. / Alumnos"]],
+                        head: [["Curso",
+                            "Dic - A\nAprobados (nota 7 o más)", "Dic - B\nDesaprob. (nota 4-6)", "Dic - C\nAplazados (nota menor a 4)",
+                            "Feb - A\nAprobados (nota 7 o más)", "Feb - B\nDesaprob. (nota 4-6)", "Feb - C\nAplazados (nota menor a 4)",
+                            "Aprobados /\nAlumnos"]],
                         body: filasInt,
-                        columnStyles: { 0: { halign: "left", cellWidth: 55 } },
-                        didDrawPage: dibujarPie,
+                        columnStyles: Object.fromEntries(
+                            Array.from({ length: 8 }, (_, indice) => [
+                                indice,
+                                {
+                                    halign: indice === 0 ? "left" : "center",
+                                    cellWidth: (anchoPagina - 28) / 8
+                                }
+                            ])
+                        ),
                         didDrawCell: data => {
                             if (data.section !== "body" || data.column.index === 0) return;
                             const color = coloresInt[data.row.index]?.[data.column.index - 1];
@@ -4691,7 +4711,7 @@
                 });
             });
 
-            dibujarPie();
+            dibujarPieTodasLasPaginasPDF(pdf);
             const nombreArchivo = `estadisticas-generales-${ciclo || "ciclo"}.pdf`
                 .replace(/[^\w.\-áéíóúñÁÉÍÓÚÑ ]/g, "")
                 .replace(/\s+/g, "-");
@@ -4772,6 +4792,21 @@
             }
         }
 
+        function dibujarPieTodasLasPaginasPDF(pdf) {
+            const cantidadPaginas = pdf.getNumberOfPages();
+            const anchoPagina = pdf.internal.pageSize.getWidth();
+            const altoPagina = pdf.internal.pageSize.getHeight();
+
+            for (let numeroPagina = 1; numeroPagina <= cantidadPaginas; numeroPagina++) {
+                pdf.setPage(numeroPagina);
+                pdf.setFont("helvetica", "normal");
+                pdf.setFontSize(8);
+                pdf.setTextColor(100);
+                pdf.text("Qubit - Gestión de Alumnos", 14, altoPagina - 8);
+                pdf.text("Profesor en Física Augusto Rodrigo Alterats", anchoPagina - 14, altoPagina - 8, { align: "right" });
+            }
+        }
+
         function descargarBlobPDF(pdf, nombreArchivo) {
             const contenidoPDF = pdf.output("arraybuffer");
             const blob = new Blob([contenidoPDF], { type: "application/pdf" });
@@ -4837,11 +4872,14 @@
             const tablaPlanilla = document.getElementById("tablaExportar");
             const filasPlanilla = [];
             const coloresPlanilla = [];
-            let tieneColumnaDinamica = false;
+            const primeraFilaPlanilla = tablaPlanilla?.querySelector("tbody tr[data-alumno-index]");
+            const tieneColumnaDinamica = primeraFilaPlanilla
+                ? Array.from(primeraFilaPlanilla.cells).length === 12
+                : false;
 
             tablaPlanilla?.querySelectorAll("tbody tr[data-alumno-index]").forEach(fila => {
+                if (fila.hidden || fila.classList.contains("d-none") || window.getComputedStyle(fila).display === "none") return;
                 const celdas = Array.from(fila.cells);
-                tieneColumnaDinamica = celdas.length === 12;
                 const indiceAlumno = Number(fila.dataset.alumnoIndex);
                 const alumno = datos.cursos?.[curso]?.[indiceAlumno];
                 if (!alumno) return;
@@ -4852,26 +4890,59 @@
                     nombreAlumno = `${apellido.trim()}, ${nombres.join(",").trim()}`.replace(/,\s*,/g, ",");
                 }
 
-                const valores = celdas.map(celda => textoCeldaPlanillaPDF(celda));
-                const filaPdf = [`${indiceAlumno + 1}. ${nombreAlumno}`, ...valores.slice(1)];
+                const columnasVisibles = celdas.map((celda, indiceCelda) => {
+                    const indiceLogico = tieneColumnaDinamica
+                        ? indiceCelda
+                        : (indiceCelda === 0 ? 0 : indiceCelda + 1);
+                    return { celda, indiceLogico };
+                }).filter(({ celda, indiceLogico }) =>
+                    !columnasOcultasPlanilla.has(indiceLogico)
+                    && !celda.classList.contains("columna-planilla-oculta")
+                    && !celda.hidden
+                    && window.getComputedStyle(celda).display !== "none"
+                );
+
+                const filaPdf = [];
+                const coloresFila = [];
+                columnasVisibles.forEach(({ celda, indiceLogico }) => {
+                    if (indiceLogico === 0) {
+                        filaPdf.push(`${indiceAlumno + 1}. ${nombreAlumno}`);
+                    } else {
+                        filaPdf.push(textoCeldaPlanillaPDF(celda));
+                    }
+                    if (indiceLogico === 0) {
+                        coloresFila.push(null);
+                    } else if (celda.classList.contains("text-primary") || celda.querySelector(".text-primary")) {
+                        coloresFila.push([13, 110, 253]);
+                    } else if (celda.classList.contains("text-success") || celda.querySelector(".text-success")) {
+                        coloresFila.push([25, 135, 84]);
+                    } else if (celda.classList.contains("text-danger") || celda.querySelector(".text-danger")) {
+                        coloresFila.push([220, 53, 69]);
+                    } else if (celda.classList.contains("text-warning") || celda.querySelector(".text-warning")) {
+                        coloresFila.push([204, 143, 0]);
+                    } else if (celda.innerHTML?.includes("#fd7e14")) {
+                        coloresFila.push([253, 126, 20]);
+                    } else {
+                        coloresFila.push(null);
+                    }
+                });
                 filasPlanilla.push(filaPdf);
-                coloresPlanilla.push(celdas.slice(1).map(celda => {
-                    if (celda.classList.contains("text-primary") || celda.querySelector(".text-primary")) return [13, 110, 253];
-                    if (celda.classList.contains("text-success") || celda.querySelector(".text-success")) return [25, 135, 84];
-                    if (celda.classList.contains("text-danger") || celda.querySelector(".text-danger")) return [220, 53, 69];
-                    if (celda.classList.contains("text-warning") || celda.querySelector(".text-warning")) return [204, 143, 0];
-                    if (celda.innerHTML?.includes("#fd7e14")) return [253, 126, 20];
-                    return null;
-                }));
+                coloresPlanilla.push(coloresFila);
             });
 
-            const encabezadosPlanilla = tieneColumnaDinamica
+            const encabezadosCompletos = tieneColumnaDinamica
                 ? ["Alumno", "Asist./Inst.", "1° C - % Asist.", "1° C - Inst. Comp.", "1° C - Nota",
                     "2° C - % Asist.", "2° C - Inst. Comp.", "2° C - Nota", "Prom. Cuatrim.",
                     "Diciembre", "Febrero", "Prom. Final"]
                 : ["Alumno", "1° C - % Asist.", "1° C - Inst. Comp.", "1° C - Nota",
                     "2° C - % Asist.", "2° C - Inst. Comp.", "2° C - Nota", "Prom. Cuatrim.",
                     "Diciembre", "Febrero", "Prom. Final"];
+            const indicesEncabezados = tieneColumnaDinamica
+                ? encabezadosCompletos.map((_, indice) => indice)
+                : encabezadosCompletos.map((_, indice) => indice === 0 ? 0 : indice + 1);
+            const encabezadosPlanilla = encabezadosCompletos
+                .filter((_, indice) => !columnasOcultasPlanilla.has(indicesEncabezados[indice]))
+                .filter((_, indice) => indicesEncabezados[indice] !== 1 || tieneColumnaDinamica);
 
             pdf.autoTable({
                 startY: 32,
@@ -4884,20 +4955,15 @@
                     cellPadding: 1.1,
                     overflow: "linebreak",
                     halign: "center",
-                    valign: "middle"
+                    valign: "middle",
+                    minCellHeight: 8
                 },
                 headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], halign: "center", valign: "middle" },
                 columnStyles: { 0: { cellWidth: 54, halign: "left" } },
                 margin: { left: 14, right: 14 },
-                didDrawPage: () => {
-                    pdf.setFontSize(7);
-                    pdf.setTextColor(100);
-                    pdf.text("Qubit - Gestión de Alumnos", 14, pageHeight - 8);
-                    pdf.text("Profesor en Física Augusto Rodrigo Alterats", pdf.internal.pageSize.getWidth() - 14, pageHeight - 8, { align: "right" });
-                },
                 didDrawCell: data => {
-                    if (data.section !== "body" || data.column.index === 0) return;
-                    const color = coloresPlanilla[data.row.index]?.[data.column.index - 1];
+                    if (data.section !== "body") return;
+                    const color = coloresPlanilla[data.row.index]?.[data.column.index];
                     if (!color) return;
                     pdf.setTextColor(color[0], color[1], color[2]);
                     pdf.setFont("helvetica", "bold");
@@ -4952,13 +5018,15 @@
             pdf.autoTable({
                 startY: yEstadisticas + 3,
                 head: [[
-                    "Curso", "1° C - %", "1° C - A", "1° C - B", "1° C - C",
-                    "2° C - %", "2° C - A", "2° C - B", "2° C - C"
+                    "Curso", "1° C - % Asist.\n(Inasistencias)",
+                    "1° C - A\nAprobados (nota 7 o más)", "1° C - B\nDesaprob. (nota 4-6)", "1° C - C\nAplazados (nota menor a 4)",
+                    "2° C - % Asist.\n(Inasistencias)",
+                    "2° C - A\nAprobados (nota 7 o más)", "2° C - B\nDesaprob. (nota 4-6)", "2° C - C\nAplazados (nota menor a 4)"
                 ]],
                 body: filasEstadisticasCuat,
                 theme: "grid",
-                styles: { font: "helvetica", fontSize: 5.8, cellPadding: 0.7, overflow: "linebreak", halign: "center", valign: "middle" },
-                headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85] },
+                styles: { font: "helvetica", fontSize: 5.8, cellPadding: 0.7, overflow: "linebreak", halign: "center", valign: "middle", minCellHeight: 7 },
+                headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], fontSize: 5.2 },
                 margin: { left: 14, right: 14 },
                 tableWidth: "auto",
                 didDrawCell: data => {
@@ -4978,11 +5046,14 @@
 
             pdf.autoTable({
                 startY: (pdf.lastAutoTable?.finalY || yEstadisticas + 3) + 5,
-                head: [["Curso", "Dic - A", "Dic - B", "Dic - C", "Feb - A", "Feb - B", "Feb - C", "Aprob. / Alumnos"]],
+                head: [["Curso",
+                    "Dic - A\nAprobados (nota 7 o más)", "Dic - B\nDesaprob. (nota 4-6)", "Dic - C\nAplazados (nota menor a 4)",
+                    "Feb - A\nAprobados (nota 7 o más)", "Feb - B\nDesaprob. (nota 4-6)", "Feb - C\nAplazados (nota menor a 4)",
+                    "Aprobados /\nAlumnos"]],
                 body: filasEstadisticasInt,
                 theme: "grid",
-                styles: { font: "helvetica", fontSize: 5.8, cellPadding: 0.7, overflow: "linebreak", halign: "center", valign: "middle" },
-                headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85] },
+                styles: { font: "helvetica", fontSize: 5.8, cellPadding: 0.7, overflow: "linebreak", halign: "center", valign: "middle", minCellHeight: 7 },
+                headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], fontSize: 5.2 },
                 margin: { left: 14, right: 14 },
                 tableWidth: "auto",
                 didDrawCell: data => {
@@ -5000,6 +5071,7 @@
                 }
             });
 
+            dibujarPieTodasLasPaginasPDF(pdf);
             const nombreArchivo = `${nombreCurso || "curso"}-${ciclo || "ciclo"}-planilla.pdf`
                 .replace(/[^\w.\-áéíóúñÁÉÍÓÚÑ ]/g, "")
                 .replace(/\s+/g, "-");
