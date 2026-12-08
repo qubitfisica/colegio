@@ -1712,6 +1712,8 @@
                     <div class="modal-body" id="modalInformeBody">
                     </div>
                     <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-primary" onclick="descargarInformeAlumnoPDF()"
+                            title="Descargar el informe de este estudiante en PDF.">📄 Descargar PDF</button>
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
                             title="Cerrar esta ventana.">Cerrar</button>
                     </div>
@@ -4396,6 +4398,9 @@
                     };
                     Object.entries(cortesAcumulados).forEach(([corte, cantidades], indiceCorte) => {
                         const celdas = cantidades.map((cantidad, indice) => {
+                            if (totalAlumnos === 0) {
+                                return `<td><span class="text-muted fw-bold">----</span><span class="text-muted d-block">&nbsp;</span></td>`;
+                            }
                             if (corte === "feb" && cantidades[3] > 0) {
                                 return `<td><span class="text-muted fw-bold">----</span><span class="text-muted d-block">&nbsp;</span></td>`;
                             }
@@ -4415,7 +4420,13 @@
                 }
 
                 let tr = document.createElement("tr");
-                tr.innerHTML = `
+                tr.innerHTML = totalAlumnos === 0
+                    ? `
+            <td class="fw-bold text-start text-dark">${nombreCursoDisplay}</td>
+            ${Array.from({ length: 14 }, () => `<td><span class="text-muted fw-bold">----</span><span class="text-muted d-block">&nbsp;</span></td>`).join("")}
+            <td class="fw-bold bg-light text-muted">----</td>
+        `
+                    : `
             <td class="fw-bold text-start text-dark">${nombreCursoDisplay}</td>
             <td class="fw-bold text-secondary bg-light">${porcentaje_asistencia1}</td>
             <td><span class="text-primary fw-bold">${c1_aprob}</span><span class="text-muted d-block">(${p_c1_aprob}%)</span></td>
@@ -4496,21 +4507,17 @@
                 const turnosPresentes = ordenTurnos.filter(turno => cursosPorTurno[turno]?.length);
 
                 const seccionesTurno = turnosPresentes.map((turno, indiceTurno) => {
-                    const tbodyId = `tablaEstadisticasColegio_${indiceColegio}_Turno_${indiceTurno}`;
                     const cursosTurno = cursosPorTurno[turno];
                     const icono = turno === "Mañana" ? "🌅" :
                         turno === "Tarde" ? "🌇" :
                             turno === "Noche" ? "🌙" : "🕒";
+                    const bloquesCurso = cursosTurno.map((curso, indiceCurso) => {
+                        const tbodyId = `tablaEstadisticasColegio_${indiceColegio}_Turno_${indiceTurno}_Curso_${indiceCurso}`;
+                        const nombreCurso = curso.replace(/ - Turno.*$/, "");
 
-                    return `
-                <div class="card mb-3 border-secondary-subtle">
-                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
-                        <strong>${icono} Turno ${escaparHtml(turno)}</strong>
-                        <span class="badge text-bg-secondary">
-                            ${cursosTurno.length} ${cursosTurno.length === 1 ? "curso" : "cursos"}
-                        </span>
-                    </div>
-                    <div class="card-body p-0">
+                        return `
+                    <div class="border-top p-2">
+                        <h3 class="h6 fw-bold mb-2">${escaparHtml(nombreCurso)}</h3>
                         <div class="table-responsive">
                             <table class="table table-bordered table-sm text-center mb-0 tabla-estadisticas">
                                 <colgroup><col class="columna-curso"><col span="15"></colgroup>
@@ -4543,7 +4550,8 @@
                                 <tbody id="${tbodyId}"></tbody>
                             </table>
                         </div>
-                        <div class="table-responsive p-2 pt-0">
+                        <h4 class="h6 mt-3 mb-2">Resultados acumulados por instancia</h4>
+                        <div class="table-responsive">
                             <table class="table table-bordered table-sm text-center mb-0 tabla-estadisticas tabla-cortes-acumulados">
                                 <caption class="caption-top text-muted">Porcentajes sobre el total del curso. Si falta la nota necesaria para esa instancia, se cuenta como pendiente.</caption>
                                 <thead class="table-light">
@@ -4559,7 +4567,18 @@
                                 <tbody id="${tbodyId}Cortes"></tbody>
                             </table>
                         </div>
+                    </div>`;
+                    }).join("");
+
+                    return `
+                <div class="card mb-3 border-secondary-subtle">
+                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                        <strong>${icono} Turno ${escaparHtml(turno)}</strong>
+                        <span class="badge text-bg-secondary">
+                            ${cursosTurno.length} ${cursosTurno.length === 1 ? "curso" : "cursos"}
+                        </span>
                     </div>
+                    <div class="card-body p-0">${bloquesCurso}</div>
                 </div>`;
                 }).join("");
 
@@ -4611,10 +4630,12 @@
 
                 const turnosPresentes = ordenTurnos.filter(turno => cursosPorTurno[turno]?.length);
                 turnosPresentes.forEach((turno, indiceTurno) => {
-                    actualizarEstadisticas(
-                        cursosPorTurno[turno],
-                        `tablaEstadisticasColegio_${indiceColegio}_Turno_${indiceTurno}`
-                    );
+                    cursosPorTurno[turno].forEach((curso, indiceCurso) => {
+                        actualizarEstadisticas(
+                            curso,
+                            `tablaEstadisticasColegio_${indiceColegio}_Turno_${indiceTurno}_Curso_${indiceCurso}`
+                        );
+                    });
                 });
             });
         }
@@ -4716,157 +4737,170 @@
                     pdf.text(tituloTurnoPDF, 14, y);
                     y += 4;
 
-                    const tablas = card.querySelectorAll("table");
-                    const tabla = tablas[0];
-                    const tablaCortes = tablas[1];
-                    if (!tabla) return;
+                    const bloquesCurso = Array.from(card.querySelectorAll(".border-top"));
+                    const bloquesPDF = bloquesCurso.length
+                        ? bloquesCurso
+                        : [card];
 
-                    const filasCuat = [];
-                    const filasInt = [];
-                    const filasCortes = [];
-                    const coloresCuat = [];
-                    const coloresInt = [];
-                    const coloresCortes = [];
+                    bloquesPDF.forEach(bloque => {
+                        const tablas = bloque.querySelectorAll("table");
+                        const tabla = tablas[0];
+                        const tablaCortes = tablas[1];
+                        if (!tabla) return;
 
-                    tabla.querySelectorAll("tbody tr").forEach(fila => {
-                        const celdasDom = Array.from(fila.cells);
-                        if (!celdasDom.length) return;
-                        const celdas = celdasDom.map(celda =>
-                            limpiarTextoPDF((celda.innerText || celda.textContent).replace(/\n/g, " "))
+                        const nombreCurso = limpiarTextoPDF(
+                            bloque.querySelector("h3")?.innerText
+                            || tabla.querySelector("tbody tr")?.cells[0]?.innerText
+                            || "Curso"
                         );
-                        filasCuat.push([celdas[0], celdas[1], celdas[2], celdas[3], celdas[4],
-                            celdas[5], celdas[6], celdas[7], celdas[8]]);
-                        filasInt.push([celdas[0], celdas[9], celdas[10], celdas[11],
-                            celdas[12], celdas[13], celdas[14], celdas[15]]);
+                        if (y > altoPagina - 55) {
+                            pdf.addPage();
+                            dibujarEncabezado();
+                            y = 27;
+                        }
+                        pdf.setFont("helvetica", "bold");
+                        pdf.setFontSize(11);
+                        pdf.text(nombreCurso, 14, y);
+                        y += 4;
 
-                        const obtenerColor = celda => {
-                            if (celda.querySelector(".text-primary") || celda.classList.contains("text-primary")) return [13, 110, 253];
-                            if (celda.querySelector(".text-success") || celda.classList.contains("text-success")) return [25, 135, 84];
-                            if (celda.querySelector(".text-danger") || celda.classList.contains("text-danger")) return [220, 53, 69];
-                            if (celda.querySelector(".text-secondary") || celda.classList.contains("text-secondary")) return [108, 117, 125];
-                            return null;
+                        const filasCuat = [];
+                        const filasInt = [];
+                        const coloresCuat = [];
+                        const coloresInt = [];
+
+                        tabla.querySelectorAll("tbody tr").forEach(fila => {
+                            const celdasDom = Array.from(fila.cells);
+                            if (!celdasDom.length) return;
+                            const celdas = celdasDom.map(celda =>
+                                limpiarTextoPDF((celda.innerText || celda.textContent).replace(/\n/g, " "))
+                            );
+                            filasCuat.push([celdas[0], celdas[1], celdas[2], celdas[3], celdas[4],
+                                celdas[5], celdas[6], celdas[7], celdas[8]]);
+                            filasInt.push([celdas[0], celdas[9], celdas[10], celdas[11],
+                                celdas[12], celdas[13], celdas[14], celdas[15]]);
+
+                            const obtenerColor = celda => {
+                                if (celda.querySelector(".text-primary") || celda.classList.contains("text-primary")) return [13, 110, 253];
+                                if (celda.querySelector(".text-success") || celda.classList.contains("text-success")) return [25, 135, 84];
+                                if (celda.querySelector(".text-danger") || celda.classList.contains("text-danger")) return [220, 53, 69];
+                                if (celda.querySelector(".text-secondary") || celda.classList.contains("text-secondary")) return [108, 117, 125];
+                                return null;
+                            };
+                            coloresCuat.push(celdasDom.slice(1, 9).map(obtenerColor));
+                            coloresInt.push(celdasDom.slice(9, 16).map(obtenerColor));
+                        });
+
+                        const filasCortes = [];
+                        const coloresCortes = [];
+                        let cursoCorteActual = "";
+                        tablaCortes?.querySelectorAll("tbody tr").forEach(fila => {
+                            const celdasDom = Array.from(fila.cells);
+                            if (celdasDom.length !== 5 && celdasDom.length !== 6) return;
+                            const celdas = celdasDom.map(celda =>
+                                limpiarTextoPDF((celda.innerText || celda.textContent).replace(/\n/g, " "))
+                            );
+                            if (celdasDom.length === 6) cursoCorteActual = celdas[0];
+                            else celdas.unshift("");
+                            filasCortes.push(celdas);
+                            coloresCortes.push(celdasDom.slice(celdasDom.length === 6 ? 2 : 1).map(celda => {
+                                if (celda.querySelector(".text-primary")) return [13, 110, 253];
+                                if (celda.querySelector(".text-success")) return [25, 135, 84];
+                                if (celda.querySelector(".text-danger")) return [220, 53, 69];
+                                if (celda.querySelector(".text-secondary")) return [108, 117, 125];
+                                return null;
+                            }));
+                        });
+                        const opcionesBase = {
+                            theme: "grid",
+                            styles: { font: "helvetica", fontSize: 7.5, cellPadding: 0.8, overflow: "linebreak", halign: "center", valign: "middle", minCellHeight: 8 },
+                            headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], halign: "center", valign: "middle", fontSize: 7 },
+                            margin: { left: 14, right: 14 },
+                            tableWidth: anchoPagina - 28
                         };
-                        coloresCuat.push(celdasDom.slice(1, 9).map(obtenerColor));
-                        coloresInt.push(celdasDom.slice(9, 16).map(obtenerColor));
-                    });
-                    let cursoCorteActual = "";
-                    tablaCortes?.querySelectorAll("tbody tr").forEach(fila => {
-                        const celdasDom = Array.from(fila.cells);
-                        if (celdasDom.length !== 5 && celdasDom.length !== 6) return;
-                        const celdas = celdasDom.map(celda =>
-                            limpiarTextoPDF((celda.innerText || celda.textContent).replace(/\n/g, " "))
-                        );
-                        if (celdasDom.length === 6) cursoCorteActual = celdas[0];
-                        else celdas.unshift(cursoCorteActual);
-                        filasCortes.push(celdas);
-                        coloresCortes.push(celdasDom.slice(celdasDom.length === 6 ? 2 : 1).map(celda => {
-                            if (celda.querySelector(".text-primary")) return [13, 110, 253];
-                            if (celda.querySelector(".text-success")) return [25, 135, 84];
-                            if (celda.querySelector(".text-danger")) return [220, 53, 69];
-                            if (celda.querySelector(".text-secondary")) return [108, 117, 125];
-                            return null;
-                        }));
-                    });
 
-                    const opcionesBase = {
-                        theme: "grid",
-                        styles: { font: "helvetica", fontSize: 7.5, cellPadding: 0.8, overflow: "linebreak", halign: "center", valign: "middle", minCellHeight: 8 },
-                        headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], halign: "center", valign: "middle", fontSize: 7 },
-                        margin: { left: 14, right: 14 },
-                        tableWidth: anchoPagina - 28
-                    };
-
-                    pdf.autoTable({
-                        ...opcionesBase,
-                        startY: y + 2,
-                        head: [["Curso", "1° C - % Asist.\n(Inasistencias)",
-                            "1° C - A\nAprobados (nota 7 o más)", "1° C - B\nDesaprob. (nota 4-6)", "1° C - C\nAplazados (nota menor a 4)",
-                            "2° C - % Asist.\n(Inasistencias)",
-                            "2° C - A\nAprobados (nota 7 o más)", "2° C - B\nDesaprob. (nota 4-6)", "2° C - C\nAplazados (nota menor a 4)"]],
-                        body: filasCuat,
-                        columnStyles: Object.fromEntries(
-                            Array.from({ length: 9 }, (_, indice) => [
+                        pdf.autoTable({
+                            ...opcionesBase,
+                            startY: y + 2,
+                            head: [["Curso", "1° C - % Asist.",
+                                "1° C - A - Aprobados (≥7)", "1° C - B - Desaprob. (4-6)", "1° C - C - Aplazados (<4)",
+                                "2° C - % Asist.",
+                                "2° C - A - Aprobados (≥7)", "2° C - B - Desaprob. (4-6)", "2° C - C - Aplazados (<4)"]],
+                            body: filasCuat,
+                            columnStyles: Object.fromEntries(Array.from({ length: 9 }, (_, indice) => [
                                 indice,
-                                {
-                                    halign: indice === 0 ? "left" : "center",
-                                    cellWidth: (anchoPagina - 28) / 9
+                                { halign: indice === 0 ? "left" : "center", cellWidth: (anchoPagina - 28) / 9 }
+                            ])),
+                            didParseCell: data => {
+                                if (data.section !== "body" || data.column.index === 0) return;
+                                const color = coloresCuat[data.row.index]?.[data.column.index - 1];
+                                if (color) {
+                                    data.cell.styles.textColor = color;
+                                    data.cell.styles.fontStyle = "bold";
                                 }
-                            ])
-                        ),
-                        didParseCell: data => {
-                            if (data.section !== "body" || data.column.index === 0) return;
-                            const color = coloresCuat[data.row.index]?.[data.column.index - 1];
-                            if (!color) return;
-                            data.cell.styles.textColor = color;
-                            data.cell.styles.fontStyle = "bold";
-                        }
-                    });
+                            }
+                        });
 
-                    y = (pdf.lastAutoTable?.finalY || y + 2) + 4;
-                    if (y > altoPagina - 35) {
-                        pdf.addPage();
-                        dibujarEncabezado();
-                        y = 27;
-                    }
-
-                    pdf.autoTable({
-                        ...opcionesBase,
-                        startY: y,
-                        head: [["Curso",
-                            "Dic - A\nAprobados (nota 7 o más)", "Dic - B\nDesaprob. (nota 4-6)", "Dic - C\nAplazados (nota menor a 4)",
-                            "Feb - A\nAprobados (nota 7 o más)", "Feb - B\nDesaprob. (nota 4-6)", "Feb - C\nAplazados (nota menor a 4)",
-                            "Aprobados /\nAlumnos"]],
-                        body: filasInt,
-                        columnStyles: Object.fromEntries(
-                            Array.from({ length: 8 }, (_, indice) => [
-                                indice,
-                                {
-                                    halign: indice === 0 ? "left" : "center",
-                                    cellWidth: (anchoPagina - 28) / 8
-                                }
-                            ])
-                        ),
-                        didParseCell: data => {
-                            if (data.section !== "body" || data.column.index === 0) return;
-                            const color = coloresInt[data.row.index]?.[data.column.index - 1];
-                            if (!color) return;
-                            data.cell.styles.textColor = color;
-                            data.cell.styles.fontStyle = "bold";
-                        }
-                    });
-
-                    if (filasCortes.length) {
-                        y = (pdf.lastAutoTable?.finalY || y) + 4;
+                        y = (pdf.lastAutoTable?.finalY || y + 2) + 4;
                         if (y > altoPagina - 35) {
                             pdf.addPage();
                             dibujarEncabezado();
                             y = 27;
                         }
+
                         pdf.autoTable({
                             ...opcionesBase,
                             startY: y,
-                            head: [["Curso", "Instancia", "Aprobados (≥7)", "Desaprobados (4-6)", "Aplazados (<4)", "Pendientes"]],
-                            body: filasCortes,
-                            columnStyles: Object.fromEntries(
-                                Array.from({ length: 6 }, (_, indice) => [
-                                    indice,
-                                    {
-                                        halign: indice === 0 || indice === 1 ? "left" : "center",
-                                        cellWidth: (anchoPagina - 28) / 6
-                                    }
-                                ])
-                            ),
+                            head: [["Curso",
+                                "Dic - A - Aprobados (≥7)", "Dic - B - Desaprob. (4-6)", "Dic - C - Aplazados (<4)",
+                                "Feb - A - Aprobados (≥7)", "Feb - B - Desaprob. (4-6)", "Feb - C - Aplazados (<4)",
+                                "Aprobados / Alumnos"]],
+                            body: filasInt,
+                            columnStyles: Object.fromEntries(Array.from({ length: 8 }, (_, indice) => [
+                                indice,
+                                { halign: indice === 0 ? "left" : "center", cellWidth: (anchoPagina - 28) / 8 }
+                            ])),
                             didParseCell: data => {
-                                if (data.section !== "body" || data.column.index < 2) return;
-                                const color = coloresCortes[data.row.index]?.[data.column.index - 2];
-                                if (!color) return;
-                                data.cell.styles.textColor = color;
-                                data.cell.styles.fontStyle = "bold";
+                                if (data.section !== "body" || data.column.index === 0) return;
+                                const color = coloresInt[data.row.index]?.[data.column.index - 1];
+                                if (color) {
+                                    data.cell.styles.textColor = color;
+                                    data.cell.styles.fontStyle = "bold";
+                                }
                             }
                         });
-                    }
 
-                    y = (pdf.lastAutoTable?.finalY || y) + 8;
+                        if (filasCortes.length) {
+                            y = (pdf.lastAutoTable?.finalY || y) + 4;
+                            if (y > altoPagina - 35) {
+                                pdf.addPage();
+                                dibujarEncabezado();
+                                y = 27;
+                            }
+                            pdf.autoTable({
+                                ...opcionesBase,
+                                startY: y,
+                                head: [["Curso", "Instancia", "Aprobados (≥7)", "Desaprobados (4-6)", "Aplazados (<4)", "Pendientes"]],
+                                body: filasCortes,
+                                columnStyles: Object.fromEntries(Array.from({ length: 6 }, (_, indice) => [
+                                    indice,
+                                    { halign: indice === 0 || indice === 1 ? "left" : "center", cellWidth: (anchoPagina - 28) / 6 }
+                                ])),
+                                didParseCell: data => {
+                                    if (data.section === "body" && data.column.index === 0 && data.row.index === 0) {
+                                        data.cell.rowSpan = 3;
+                                        data.cell.styles.valign = "middle";
+                                    }
+                                    if (data.section !== "body" || data.column.index < 2) return;
+                                    const color = coloresCortes[data.row.index]?.[data.column.index - 2];
+                                    if (color) {
+                                        data.cell.styles.textColor = color;
+                                        data.cell.styles.fontStyle = "bold";
+                                    }
+                                }
+                            });
+                        }
+                        y = (pdf.lastAutoTable?.finalY || y) + 8;
+                    });
                 });
             });
 
@@ -4962,6 +4996,7 @@
                 pdf.setFontSize(8);
                 pdf.setTextColor(100);
                 pdf.text("Qubit - Gestión de Alumnos", 14, altoPagina - 8);
+                pdf.text(`Pág. ${numeroPagina}/${cantidadPaginas}`, anchoPagina / 2, altoPagina - 8, { align: "center" });
                 pdf.text("Profesor en Física Augusto Rodrigo Alterats", anchoPagina - 14, altoPagina - 8, { align: "right" });
             }
         }
@@ -5178,7 +5213,7 @@
                     limpiarTextoPDF((celda.innerText || celda.textContent).replace(/\n/g, " "))
                 );
                 if (celdasDom.length === 6) cursoEstadisticaCorteActual = celdas[0];
-                else celdas.unshift(cursoEstadisticaCorteActual);
+                else celdas.unshift("");
                 filasEstadisticasCortes.push(celdas);
                 coloresEstadisticasCortes.push(celdasDom.slice(celdasDom.length === 6 ? 2 : 1).map(obtenerColorEstadistica));
             });
@@ -5237,6 +5272,10 @@
                 margin: { left: 14, right: 14 },
                 tableWidth: "auto",
                 didParseCell: data => {
+                    if (data.section === "body" && data.column.index === 0 && data.row.index === 0) {
+                        data.cell.rowSpan = 3;
+                        data.cell.styles.valign = "middle";
+                    }
                     if (data.section !== "body" || data.column.index < 2) return;
                     const color = coloresEstadisticasCortes[data.row.index]?.[data.column.index - 2];
                     if (!color) return;
@@ -6231,7 +6270,10 @@ ${celdaDinamicaHTML}
         </div>
     `;
 
-            document.getElementById("modalInformeBody").innerHTML = html;
+    const cuerpoInforme = document.getElementById("modalInformeBody");
+    cuerpoInforme.innerHTML = html;
+    cuerpoInforme.dataset.alumnoIndex = String(i);
+    cuerpoInforme.dataset.curso = curso;
 
             let modalEl = document.getElementById('modalInforme');
             let modal = bootstrap.Modal.getInstance(modalEl);
@@ -6239,6 +6281,163 @@ ${celdaDinamicaHTML}
                 modal = new bootstrap.Modal(modalEl);
             }
             modal.show();
+        }
+
+        async function descargarInformeAlumnoPDF() {
+            if (!window.jspdf?.jsPDF) {
+                mostrarMensaje("PDF no disponible", "No se pudo cargar el generador de PDF. Verifique la conexión a Internet.");
+                return;
+            }
+
+            const cuerpoInforme = document.getElementById("modalInformeBody");
+            const indice = Number(cuerpoInforme?.dataset.alumnoIndex);
+            const curso = cuerpoInforme?.dataset.curso || "";
+            const alumno = datos.cursos?.[curso]?.[indice];
+            if (!alumno || !cuerpoInforme) {
+                mostrarMensaje("Informe no disponible", "No se encontró el informe del estudiante para descargar.");
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+            const anchoPagina = pdf.internal.pageSize.getWidth();
+            const altoPagina = pdf.internal.pageSize.getHeight();
+            const margen = 14;
+            const nombreCurso = curso.replace(/ - Turno.*$/, "");
+            const ciclo = document.getElementById("cicloEscolar")?.value || "";
+            const logoPDF = await cargarLogoPDF();
+
+            pdf.setProperties({
+                title: `Informe del estudiante - ${alumno.nombre}`,
+                subject: `Informe académico de ${alumno.nombre}`,
+                author: "Qubit - Gestión de Alumnos"
+            });
+
+            if (logoPDF) pdf.addImage(logoPDF, "PNG", margen, 7, 12, 12);
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(15);
+            pdf.setTextColor(33, 37, 41);
+            pdf.text("Informe del Estudiante", logoPDF ? margen + 16 : margen, 15);
+            pdf.setFont("helvetica", "normal");
+            pdf.setFontSize(9);
+            pdf.text(`Ciclo: ${ciclo || "Sin especificar"}`, anchoPagina - margen, 15, { align: "right" });
+
+            let y = 23;
+            const opcionesTabla = {
+                theme: "grid",
+                styles: { font: "helvetica", fontSize: 8, cellPadding: 2, overflow: "linebreak", valign: "middle" },
+                headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], fontStyle: "bold" },
+                margin: { left: margen, right: margen },
+                tableWidth: "auto"
+            };
+            const agregarSeccion = titulo => {
+                if (y > altoPagina - 30) {
+                    pdf.addPage();
+                    y = margen;
+                }
+                pdf.setFont("helvetica", "bold");
+                pdf.setFontSize(11);
+                pdf.setTextColor(51, 65, 85);
+                pdf.text(titulo, margen, y);
+                y += 3;
+            };
+            const agregarTabla = (encabezado, filas, configuracion = {}) => {
+                pdf.autoTable({
+                    ...opcionesTabla,
+                    startY: y,
+                    head: [encabezado],
+                    body: filas.length ? filas : [["-", "-"]],
+                    ...configuracion
+                });
+                y = (pdf.lastAutoTable?.finalY || y) + 5;
+            };
+            const fechaParaPDF = fecha => {
+                if (!fecha) return "-";
+                const partes = String(fecha).split("-");
+                return partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0].slice(-2)}` : String(fecha);
+            };
+
+            agregarSeccion("Datos del estudiante");
+            agregarTabla(
+                ["Estudiante", "DNI", "Curso", "Ciclo"],
+                [[alumno.nombre, alumno.dni ? String(alumno.dni) : "No cargado", nombreCurso, ciclo || "Sin especificar"]]
+            );
+
+            agregarSeccion("Evaluación diagnóstica");
+            const tarjetaDiagnostico = cuerpoInforme.querySelector(".card");
+            const textoDiagnostico = tarjetaDiagnostico?.querySelector(".card-body span:nth-child(2)")?.innerText
+                || "Evaluación diagnóstica: -";
+            agregarTabla(["Evaluación"], [[textoDiagnostico.replace(/\s+/g, " ").trim()]]);
+
+            const periodos = Array.from(cuerpoInforme.querySelectorAll(".row.g-3.mb-3 > .col-md-6"));
+            periodos.forEach((columna, indicePeriodo) => {
+                const tarjeta = columna.querySelector(".card");
+                if (!tarjeta) return;
+                const tituloPeriodo = tarjeta.querySelector(".card-header")?.innerText.trim()
+                    || `${indicePeriodo + 1}° Cuatrimestre`;
+                agregarSeccion(tituloPeriodo);
+
+                const filasAsistencia = Array.from(tarjeta.querySelectorAll(".card-body p")).map(parrafo => {
+                    const etiqueta = parrafo.querySelector("strong")?.textContent?.replace(/:$/, "").trim() || "Asistencia";
+                    return [etiqueta, parrafo.innerText.replace(parrafo.querySelector("strong")?.innerText || "", "").trim()];
+                });
+                agregarTabla(["Asistencia", "Detalle"], filasAsistencia);
+
+                const periodo = indicePeriodo === 0 ? "1" : "2";
+                const evaluaciones = alumno.evaluaciones || {};
+                const fechasEvaluaciones = alumno.fechas_eval || {};
+                const filasEvaluaciones = [];
+                for (let numero = 1; numero <= 15; numero++) {
+                    const claveEvaluacion = `${periodo}_e${numero}`;
+                    const claveRecuperatorio = `${periodo}_r${numero}`;
+                    const evaluacion = evaluaciones[claveEvaluacion];
+                    const recuperatorio = evaluaciones[claveRecuperatorio];
+                    if ((evaluacion === undefined || evaluacion === "") && (recuperatorio === undefined || recuperatorio === "")) continue;
+                    const promedio = calcularPromedioInstancia(evaluacion, recuperatorio);
+                    filasEvaluaciones.push([
+                        String(numero),
+                        fechaParaPDF(fechasEvaluaciones[claveEvaluacion]),
+                        String(evaluacion ?? "").trim() || "-",
+                        String(recuperatorio ?? "").trim() || "-",
+                        fechaParaPDF(fechasEvaluaciones[claveRecuperatorio]),
+                        promedio === null ? "-" : String(promedio)
+                    ]);
+                }
+                if (filasEvaluaciones.length) {
+                    agregarTabla(
+                        ["Eval.", "Fecha", "Nota", "Recup.", "Fecha", "Promedio"],
+                        filasEvaluaciones,
+                        { styles: { ...opcionesTabla.styles, halign: "center" } }
+                    );
+                }
+
+                const filasNotasPeriodo = Array.from(tarjeta.querySelectorAll(".card-footer span")).map(etiqueta => [
+                    etiqueta.innerText.replace(/\s+/g, " ").trim()
+                ]);
+                if (filasNotasPeriodo.length) {
+                    agregarTabla(["Notas del período"], filasNotasPeriodo);
+                }
+            });
+
+            agregarSeccion("Instancias finales");
+            const tarjetaFinales = Array.from(cuerpoInforme.querySelectorAll(".card"))
+                .find(tarjeta => tarjeta.innerText.includes("Diciembre Intensif."));
+            const filasFinales = Array.from(tarjetaFinales?.querySelectorAll(".card-body span") || []).map((campo, indice) => [
+                ["Diciembre Intensificación", "Febrero", "Promedio final"][indice] || "Resultado",
+                campo.querySelector("strong")?.innerText.trim() || "-"
+            ]);
+            agregarTabla(["Instancia", "Nota"], filasFinales);
+
+            agregarSeccion("Observaciones");
+            agregarTabla(["Observaciones"], [[
+                cuerpoInforme.querySelector("#obsAlumno")?.value.trim() || "Sin observaciones"
+            ]]);
+
+            dibujarPieTodasLasPaginasPDF(pdf);
+            const nombreArchivo = `informe-${alumno.nombre}-${nombreCurso}-${ciclo || "ciclo"}`
+                .replace(/[^\w.\-áéíóúñÁÉÍÓÚÑ ]/g, "")
+                .replace(/\s+/g, "-");
+            descargarBlobPDF(pdf, `${nombreArchivo}.pdf`);
         }
 
         function guardarObservacion(i, curso, val) {
