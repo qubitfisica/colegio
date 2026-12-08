@@ -3640,6 +3640,11 @@
             let actualVal = select.value;
             select.innerHTML = '<option value="">Seleccione...</option>';
 
+            let optDiagnostico = document.createElement("optgroup");
+            optDiagnostico.label = "Diagnóstico";
+            optDiagnostico.innerHTML += `<option value="diag">Evaluación diagnóstica</option>`;
+            select.appendChild(optDiagnostico);
+
             let opt1 = document.createElement("optgroup");
             opt1.label = "1° Cuatrimestre";
             for (let i = 1; i <= datos.evalsCount.c1; i++) {
@@ -3723,6 +3728,7 @@
 
         function obtenerPeriodoCierreNota(clave) {
             const valor = String(clave);
+            if (valor === "diag") return "";
             if (valor === "1" || valor === "nota1" || valor === "comp1" ||
                 valor === "nota_comp1" || valor.startsWith("1_")) return "c1";
             if (valor === "2" || valor === "nota2" || valor === "comp2" ||
@@ -3896,6 +3902,7 @@
         function actualizarInstanciasEvaluacion() {
             let fechaEval = document.getElementById("fechaEvaluacion").value;
             let select = document.getElementById("instanciaEvaluacion");
+            let optgroupDiagnostico = select.querySelector('optgroup[label="Diagnóstico"]');
             let optgroup1 = select.querySelector('optgroup[label="1° Cuatrimestre"]');
             let optgroup2 = select.querySelector('optgroup[label="2° Cuatrimestre"]');
             let optgroupFinal = select.querySelector('optgroup[label="Instancias Finales"]');
@@ -3908,6 +3915,7 @@
 
             optgroup1.style.display = 'none';
             optgroup2.style.display = 'none';
+            if (optgroupDiagnostico) optgroupDiagnostico.style.display = '';
             if (optgroupFinal) optgroupFinal.style.display = 'none';
 
             if (inC1 && !inC2) {
@@ -6107,6 +6115,8 @@ ${celdaDinamicaHTML}
 
             let valDic = a.evaluaciones['dic'] !== undefined ? a.evaluaciones['dic'] : (a.nota_dic || "-");
             let valFeb = a.evaluaciones['feb'] !== undefined ? a.evaluaciones['feb'] : (a.nota_feb || "-");
+            let valDiag = a.evaluaciones['diag'] !== undefined ? a.evaluaciones['diag'] : "-";
+            let fDiag = a.fechas_eval['diag'] ? ` <small class="text-muted fw-normal" style="font-size:0.75rem;">(${formatDateStr(a.fechas_eval['diag'])})</small>` : '';
 
             if (promCuat !== null && promCuat >= 7) {
                 valDic = "----";
@@ -6138,6 +6148,7 @@ ${celdaDinamicaHTML}
             let colorDic = obtenerColorNota(valDic);
             let colorFeb = obtenerColorNota(valFeb);
             let colorProm = obtenerColorNota(prom);
+            let colorDiag = obtenerColorNota(valDiag);
 
             let lblPromC1 = (!estaCerradoPeriodoNota("c1", curso) && displayC1 !== "-" &&
                 (datos.fechas.c1_fin ? obtenerFechaLocalISO() <= datos.fechas.c1_fin : count1 > 0 && count1 < datos.evalsCount.c1)) ? "Nota Parcial:" : "Nota:";
@@ -6155,7 +6166,14 @@ ${celdaDinamicaHTML}
             </div>
             <button class="btn btn-sm btn-outline-secondary" onclick="editarAlumno(${i}, '${curso}')" title="Editar alumno">✏️ Editar</button>
         </div>
-        
+
+        <div class="card shadow-sm border-0 mb-3" style="background-color: #eef2f7;">
+            <div class="card-body d-flex flex-wrap justify-content-between align-items-center p-3" style="font-size: 0.9rem;">
+                <span class="fw-bold text-secondary">Diagnóstico</span>
+                <span>Evaluación diagnóstica${fDiag}: <strong class="fs-6 ${colorDiag}">${valDiag}</strong></span>
+            </div>
+        </div>
+
         <div class="row g-3 mb-3">
             <div class="col-md-6">
                 <div class="card h-100 shadow-sm border-0 bg-light">
@@ -6463,6 +6481,11 @@ ${celdaDinamicaHTML}
                 grupo.appendChild(columna);
                 actualizarBotonNota(clave);
             }
+            const cuerpoDiagnostico = crearSeccionAcordeon("diagnostico", "Diagnóstico");
+            const grupoDiagnostico = document.createElement("div");
+            grupoDiagnostico.className = "row g-2";
+            cuerpoDiagnostico.appendChild(grupoDiagnostico);
+            agregarCampo(grupoDiagnostico, "Evaluación diagnóstica", "diag");
             for (const c of [1, 2]) {
                 const cuerpo = crearSeccionAcordeon(`c${c}`, `${c}° Cuatrimestre`);
                 const grupo = document.createElement("div");
