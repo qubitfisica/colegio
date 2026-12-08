@@ -4396,6 +4396,9 @@
                     };
                     Object.entries(cortesAcumulados).forEach(([corte, cantidades], indiceCorte) => {
                         const celdas = cantidades.map((cantidad, indice) => {
+                            if (corte === "feb" && cantidades[3] > 0) {
+                                return `<td><span class="text-muted fw-bold">----</span><span class="text-muted d-block">&nbsp;</span></td>`;
+                            }
                             const porcentaje = totalAlumnos ? ((cantidad / totalAlumnos) * 100).toFixed(1) : "0.0";
                             const color = ['text-primary', 'text-success', 'text-danger', 'text-secondary'][indice];
                             return `<td><span class="${color} fw-bold">${cantidad}</span><span class="text-muted d-block">(${porcentaje}%)</span></td>`;
