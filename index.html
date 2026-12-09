@@ -225,6 +225,14 @@
             line-height: 1.2;
         }
 
+        .tabla-estadisticas th.estadistica-columna-clickable {
+            cursor: pointer;
+        }
+
+        .tabla-estadisticas .estadistica-columna-oculta {
+            display: none !important;
+        }
+
         .tabla-estadisticas td {
             font-variant-numeric: tabular-nums;
         }
@@ -4218,6 +4226,8 @@
                 if (tbodyCortes) {
                     tbodyCortes.innerHTML = `<tr><td colspan="6" class="text-muted py-3">No hay cursos creados</td></tr>`;
                 }
+                aplicarColumnasOcultasEstadisticas(tbody.closest("table"));
+                aplicarColumnasOcultasEstadisticas(tbodyCortes?.closest("table"));
                 return;
             }
 
@@ -4466,6 +4476,9 @@
         `;
                 tbody.appendChild(tr);
             });
+
+            aplicarColumnasOcultasEstadisticas(tbody.closest("table"));
+            aplicarColumnasOcultasEstadisticas(tbodyCortes?.closest("table"));
         }
 
         function escaparHtml(texto) {
@@ -4496,6 +4509,102 @@
                 if (selector) selector.value = modoVistaEstadisticas;
             });
         }
+
+        const columnasOcultasEstadisticas = new WeakMap();
+
+        function obtenerRangosColumnasEstadisticas(filas) {
+            const ocupadasPorFila = [];
+            const rangos = new Map();
+
+            Array.from(filas).forEach((fila, indiceFila) => {
+                let columna = 0;
+                Array.from(fila.cells).forEach(celda => {
+                    while (ocupadasPorFila[indiceFila]?.has(columna)) columna++;
+                    const spanOriginal = Number(celda.dataset.spanOriginal || celda.colSpan || 1);
+                    celda.dataset.spanOriginal = String(spanOriginal);
+                    const rango = Array.from({ length: spanOriginal }, (_, indice) => columna + indice);
+                    rangos.set(celda, rango);
+
+                    for (let filaOcupada = indiceFila + 1; filaOcupada < indiceFila + celda.rowSpan; filaOcupada++) {
+                        if (!ocupadasPorFila[filaOcupada]) ocupadasPorFila[filaOcupada] = new Set();
+                        rango.forEach(indice => ocupadasPorFila[filaOcupada].add(indice));
+                    }
+                    columna += spanOriginal;
+                });
+            });
+
+            return rangos;
+        }
+
+        function aplicarColumnasOcultasEstadisticas(tabla) {
+            if (!tabla) return;
+            const columnasOcultas = columnasOcultasEstadisticas.get(tabla) || new Set();
+            columnasOcultasEstadisticas.set(tabla, columnasOcultas);
+
+            let boton = tabla.parentElement?.querySelector(":scope > button[data-mostrar-columnas-estadisticas]");
+            if (!boton && tabla.parentElement) {
+                boton = document.createElement("button");
+                boton.type = "button";
+                boton.className = "btn btn-sm btn-outline-secondary mb-2";
+                boton.dataset.mostrarColumnasEstadisticas = "true";
+                boton.textContent = "Mostrar columnas ocultas";
+                tabla.parentElement.insertBefore(boton, tabla);
+            }
+            if (boton) boton.classList.toggle("d-none", columnasOcultas.size === 0);
+
+            tabla.querySelectorAll("thead th").forEach(celda => {
+                celda.classList.add("estadistica-columna-clickable");
+                celda.tabIndex = 0;
+                const spanOriginal = Number(celda.dataset.spanOriginal || celda.colSpan || 1);
+                celda.title = `Haga clic para ocultar ${spanOriginal > 1 ? "las columnas de " : ""}${celda.textContent.trim()}`;
+            });
+
+            tabla.querySelectorAll("thead, tbody, tfoot").forEach(seccion => {
+                const rangos = obtenerRangosColumnasEstadisticas(seccion.rows);
+                rangos.forEach((rango, celda) => {
+                    const columnasVisibles = rango.filter(indice => !columnasOcultas.has(indice)).length;
+                    celda.classList.toggle("estadistica-columna-oculta", columnasVisibles === 0);
+                    const spanOriginal = Number(celda.dataset.spanOriginal || celda.colSpan || 1);
+                    if (spanOriginal > 1 && columnasVisibles > 0) celda.colSpan = columnasVisibles;
+                });
+            });
+        }
+
+        function ocultarColumnasEstadisticas(tabla, rango) {
+            const columnasOcultas = columnasOcultasEstadisticas.get(tabla) || new Set();
+            rango.forEach(indice => columnasOcultas.add(indice));
+            columnasOcultasEstadisticas.set(tabla, columnasOcultas);
+            aplicarColumnasOcultasEstadisticas(tabla);
+        }
+
+        document.addEventListener("click", evento => {
+            const botonMostrar = evento.target.closest("button[data-mostrar-columnas-estadisticas]");
+            if (botonMostrar) {
+                const tabla = botonMostrar.parentElement?.querySelector(":scope > .tabla-estadisticas");
+                if (!tabla) return;
+                columnasOcultasEstadisticas.set(tabla, new Set());
+                aplicarColumnasOcultasEstadisticas(tabla);
+                return;
+            }
+
+            const encabezado = evento.target.closest(".tabla-estadisticas thead th");
+            if (!encabezado) return;
+            const tabla = encabezado.closest("table");
+            const rangos = obtenerRangosColumnasEstadisticas(tabla.tHead.rows);
+            const rango = rangos.get(encabezado);
+            if (rango) ocultarColumnasEstadisticas(tabla, rango);
+        });
+
+        document.addEventListener("keydown", evento => {
+            if (evento.key !== "Enter" && evento.key !== " ") return;
+            const encabezado = evento.target.closest(".tabla-estadisticas thead th");
+            if (!encabezado) return;
+            evento.preventDefault();
+            const tabla = encabezado.closest("table");
+            const rangos = obtenerRangosColumnasEstadisticas(tabla.tHead.rows);
+            const rango = rangos.get(encabezado);
+            if (rango) ocultarColumnasEstadisticas(tabla, rango);
+        });
 
         function actualizarEstadisticasGeneralesPorColegio() {
             const contenedor = document.getElementById("estadisticasAcordeon");
