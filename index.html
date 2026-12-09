@@ -965,7 +965,16 @@
                                         <div id="collapseEstadisticasCursoPlanilla" class="accordion-collapse collapse"
                                             aria-labelledby="encabezadoEstadisticasCursoPlanilla">
                                             <div class="accordion-body p-2">
-                                                <div class="table-responsive">
+                                                <div class="d-flex justify-content-end align-items-center gap-2 mb-2">
+                                                    <label for="selectorVistaEstadisticasCurso" class="form-label mb-0 small fw-bold">Mostrar estadísticas:</label>
+                                                    <select id="selectorVistaEstadisticasCurso" class="form-select form-select-sm w-auto"
+                                                        onchange="cambiarVistaEstadisticas(this.value)">
+                                                        <option value="instancia">Por instancia</option>
+                                                        <option value="acumulada">Acumuladas</option>
+                                                        <option value="ambas">Ambas</option>
+                                                    </select>
+                                                </div>
+                                                <div class="table-responsive" data-vista-estadistica="instancia">
                                                     <table
                                                         class="table table-bordered table-sm text-center mb-0 tabla-estadisticas">
                                                         <colgroup>
@@ -1002,6 +1011,7 @@
                                                         <tbody id="tablaEstadisticasCursoPlanilla"></tbody>
                                                     </table>
                                                 </div>
+                                                <div data-vista-estadistica="acumulada">
                                                 <h3 class="h6 mt-3">Resultados acumulados por instancia</h3>
                                                 <div class="table-responsive">
                                                     <table class="table table-bordered table-sm text-center mb-0 tabla-estadisticas tabla-cortes-acumulados">
@@ -1018,6 +1028,7 @@
                                                         </thead>
                                                         <tbody id="tablaEstadisticasCursoPlanillaCortes"></tbody>
                                                     </table>
+                                                </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1538,11 +1549,20 @@
                 <div class="mt-3">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <h5 class="mb-0 fw-bold">📊 Estadísticas Generales por Colegio / Escuela</h5>
-                        <button class="btn btn-outline-primary btn-sm"
-                            onclick="descargarEstadisticasGeneralesPDF()"
-                            title="Descargar todas las estadísticas generales en PDF">
-                            📄 Descargar PDF general
-                        </button>
+                        <div class="d-flex align-items-center gap-2">
+                            <label for="selectorVistaEstadisticasGeneral" class="form-label mb-0 small fw-bold text-nowrap">Mostrar estadísticas:</label>
+                            <select id="selectorVistaEstadisticasGeneral" class="form-select form-select-sm"
+                                onchange="cambiarVistaEstadisticas(this.value)">
+                                <option value="instancia">Por instancia</option>
+                                <option value="acumulada">Acumuladas</option>
+                                <option value="ambas">Ambas</option>
+                            </select>
+                            <button class="btn btn-outline-primary btn-sm text-nowrap"
+                                onclick="descargarEstadisticasGeneralesPDF()"
+                                title="Descargar todas las estadísticas generales en PDF">
+                                📄 Descargar PDF general
+                            </button>
+                        </div>
                     </div>
                     <div class="accordion" id="estadisticasAcordeon"></div>
                 </div>
@@ -2272,6 +2292,10 @@
 
         let rawData = JSON.parse(localStorage.getItem("escuela")) || {};
         let mostrarCasillasMejorPromedio = false;
+        let modoVistaEstadisticas = localStorage.getItem("modoVistaEstadisticas") || "ambas";
+        if (!["instancia", "acumulada", "ambas"].includes(modoVistaEstadisticas)) {
+            modoVistaEstadisticas = "ambas";
+        }
         const alumnosExentosFiltroPlanilla = new Set();
         const alumnosOcultosPlanilla = new Set();
 
@@ -4453,6 +4477,26 @@
                 .replace(/'/g, "&#039;");
         }
 
+        function cambiarVistaEstadisticas(modo) {
+            if (!["instancia", "acumulada", "ambas"].includes(modo)) return;
+            modoVistaEstadisticas = modo;
+            localStorage.setItem("modoVistaEstadisticas", modo);
+            aplicarVistaEstadisticas();
+        }
+
+        function aplicarVistaEstadisticas() {
+            document.querySelectorAll('[data-vista-estadistica="instancia"]').forEach(elemento => {
+                elemento.classList.toggle("d-none", modoVistaEstadisticas === "acumulada");
+            });
+            document.querySelectorAll('[data-vista-estadistica="acumulada"]').forEach(elemento => {
+                elemento.classList.toggle("d-none", modoVistaEstadisticas === "instancia");
+            });
+
+            document.querySelectorAll("#selectorVistaEstadisticasGeneral, #selectorVistaEstadisticasCurso").forEach(selector => {
+                if (selector) selector.value = modoVistaEstadisticas;
+            });
+        }
+
         function actualizarEstadisticasGeneralesPorColegio() {
             const contenedor = document.getElementById("estadisticasAcordeon");
             if (!contenedor) return;
@@ -4519,7 +4563,7 @@
                         return `
                     <div class="border-top p-2">
                         <h3 class="h6 fw-bold mb-2">${escaparHtml(nombreCurso)}</h3>
-                        <div class="table-responsive">
+                        <div class="table-responsive" data-vista-estadistica="instancia">
                             <table class="table table-bordered table-sm text-center mb-0 tabla-estadisticas">
                                 <colgroup><col class="columna-curso"><col span="15"></colgroup>
                                 <thead class="table-light align-middle">
@@ -4551,6 +4595,7 @@
                                 <tbody id="${tbodyId}"></tbody>
                             </table>
                         </div>
+                        <div data-vista-estadistica="acumulada">
                         <h4 class="h6 mt-3 mb-2">Resultados acumulados por instancia</h4>
                         <div class="table-responsive">
                             <table class="table table-bordered table-sm text-center mb-0 tabla-estadisticas tabla-cortes-acumulados">
@@ -4567,6 +4612,7 @@
                                 </thead>
                                 <tbody id="${tbodyId}Cortes"></tbody>
                             </table>
+                        </div>
                         </div>
                     </div>`;
                     }).join("");
@@ -4639,6 +4685,7 @@
                     });
                 });
             });
+            aplicarVistaEstadisticas();
         }
 
         async function descargarEstadisticasColegioPDF(idColegio) {
@@ -4930,6 +4977,7 @@
             }
 
             actualizarEstadisticas(curso, "tablaEstadisticasCursoPlanilla");
+            aplicarVistaEstadisticas();
         }
 
         function limpiarTextoPDF(texto) {
@@ -5616,6 +5664,7 @@
 
             actualizarEstadisticasGeneralesPorColegio();
             actualizarEstadisticasCursoPlanilla();
+            aplicarVistaEstadisticas();
 
             let curso = document.getElementById("curso").value
             let collapseTabla = document.getElementById("collapseTabla")
