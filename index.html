@@ -8453,7 +8453,7 @@ ${celdaDinamicaHTML}
                     entrar.disabled = false;
                 }
             });
-            auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).then(() => {
+            auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(() => {
                 auth.onAuthStateChanged(async usuario => {
                     const actual = ++generacion;
                     if (cerrando) return;
