@@ -1036,7 +1036,7 @@
                                                         onchange="cambiarVistaEstadisticas(this.value)">
                                                         <option value="instancia">Por instancia</option>
                                                         <option value="acumulada">Acumuladas</option>
-                                                        <option value="ambas">Ambas</option>
+                                                        <option value="ambas" selected>Ambas</option>
                                                     </select>
                                                 </div>
                                                 <div class="table-responsive" data-vista-estadistica="instancia">
@@ -1625,7 +1625,7 @@
                                 onchange="cambiarVistaEstadisticas(this.value)">
                                 <option value="instancia">Por instancia</option>
                                 <option value="acumulada">Acumuladas</option>
-                                <option value="ambas">Ambas</option>
+                                <option value="ambas" selected>Ambas</option>
                             </select>
                             <button class="btn btn-outline-primary btn-sm text-nowrap"
                                 onclick="descargarEstadisticasGeneralesPDF()"
@@ -2365,10 +2365,7 @@
 
         let rawData = JSON.parse(localStorage.getItem("escuela")) || {};
         let mostrarCasillasMejorPromedio = false;
-        let modoVistaEstadisticas = localStorage.getItem("modoVistaEstadisticas") || "ambas";
-        if (!["instancia", "acumulada", "ambas"].includes(modoVistaEstadisticas)) {
-            modoVistaEstadisticas = "ambas";
-        }
+        let modoVistaEstadisticas = "ambas";
         const alumnosExentosFiltroPlanilla = new Set();
         const alumnosOcultosPlanilla = new Set();
 
