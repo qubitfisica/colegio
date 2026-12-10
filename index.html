@@ -7,7 +7,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="author" content="Profesor en Física Augusto Rodrigo Alterats">
     <meta name="copyright" content="Copyright 2026 Augusto Rodrigo Alterats">
-    <meta name="description" content="Qubit - Sistema de gestión de alumnos, desarrollado por el Profesor en Física Augusto Rodrigo Alterats">
+    <meta name="description"
+        content="Qubit - Sistema de gestión de alumnos, desarrollado por el Profesor en Física Augusto Rodrigo Alterats">
     <meta name="application-name" content="Qubit - Gestión de Alumnos">
 
     <title>Qubit - Gestión de Alumnos</title>
@@ -103,37 +104,37 @@
             margin-left: 0.25em;
         }
 
-        #tabla tr.alumno-seleccionado > td {
+        #tabla tr.alumno-seleccionado>td {
             border-top: 2px solid #0dcaf0;
             border-bottom: 2px solid #0dcaf0;
         }
 
-        #tabla tr.alumno-seleccionado > td:first-child {
+        #tabla tr.alumno-seleccionado>td:first-child {
             border-left: 2px solid #0dcaf0;
         }
 
-        #tabla tr.alumno-seleccionado > td:last-child {
+        #tabla tr.alumno-seleccionado>td:last-child {
             border-right: 2px solid #0dcaf0;
         }
 
-        #tabla tr.alumno-modificado-filtro > td {
+        #tabla tr.alumno-modificado-filtro>td {
             border-top: 2px solid #ffc107 !important;
             border-bottom: 2px solid #ffc107 !important;
         }
 
-        #tabla tr.alumno-modificado-filtro > td:first-child {
+        #tabla tr.alumno-modificado-filtro>td:first-child {
             border-left: 2px solid #ffc107 !important;
         }
 
-        #tabla tr.alumno-modificado-filtro > td:last-child {
+        #tabla tr.alumno-modificado-filtro>td:last-child {
             border-right: 2px solid #ffc107 !important;
         }
 
-        #tablaExportar > thead > tr:first-child > th:nth-child(3),
-        #tablaExportar > thead > tr:first-child > th:nth-child(4),
-        #tablaExportar > thead > tr:first-child > th:nth-child(5),
-        #tablaExportar > thead > tr:first-child > th:nth-child(6),
-        #tablaExportar > thead > tr:first-child > th:nth-child(7) {
+        #tablaExportar>thead>tr:first-child>th:nth-child(3),
+        #tablaExportar>thead>tr:first-child>th:nth-child(4),
+        #tablaExportar>thead>tr:first-child>th:nth-child(5),
+        #tablaExportar>thead>tr:first-child>th:nth-child(6),
+        #tablaExportar>thead>tr:first-child>th:nth-child(7) {
             box-shadow: 0 2px 5px rgba(33, 37, 41, 0.22);
             position: relative;
             z-index: 1;
@@ -386,7 +387,6 @@
             color: #2c3892;
             margin: 0 2px;
         }
-
     </style>
 
     <!-- Firebase SDK -->
@@ -398,10 +398,30 @@
 
 <body class="qubit-bloqueado">
     <style>
-        body.qubit-bloqueado > :not(#qubitAcceso):not(#particles-js):not(script):not(style) { visibility: hidden !important; pointer-events: none !important; }
-        #qubitAcceso { position: fixed; inset: 0; z-index: 20000; display: grid; place-items: center; background: transparent; padding: 1rem; overflow: auto; }
-        #qubitAcceso[hidden] { display: none !important; }
-        #qubitInicioCarga[hidden], #qubitTarjeta[hidden] { display: none !important; }
+        body.qubit-bloqueado> :not(#qubitAcceso):not(#particles-js):not(script):not(style) {
+            visibility: hidden !important;
+            pointer-events: none !important;
+        }
+
+        #qubitAcceso {
+            position: fixed;
+            inset: 0;
+            z-index: 20000;
+            display: grid;
+            place-items: center;
+            background: transparent;
+            padding: 1rem;
+            overflow: auto;
+        }
+
+        #qubitAcceso[hidden] {
+            display: none !important;
+        }
+
+        #qubitInicioCarga[hidden],
+        #qubitTarjeta[hidden] {
+            display: none !important;
+        }
     </style>
     <section id="qubitAcceso" aria-label="Acceso privado">
         <div id="qubitInicioCarga" class="text-center" role="status" aria-live="polite">
@@ -409,7 +429,8 @@
             <div class="spinner-border" role="status" aria-hidden="true" style="color:#527ebc"></div>
             <p id="qubitInicioCargaTexto" class="text-secondary mt-3 mb-0">Verificando sesión…</p>
         </div>
-        <div id="qubitTarjeta" class="card border-0 rounded-4 p-4 shadow-lg" style="width:100%;max-width:420px;margin:0;border-radius:1.25rem" hidden>
+        <div id="qubitTarjeta" class="card border-0 rounded-4 p-4 shadow-lg"
+            style="width:100%;max-width:420px;margin:0;border-radius:1.25rem" hidden>
             <div class="text-center mb-3">
                 <img src="logoQubit.svg" alt="Qubit" width="52" class="mb-2">
                 <h2 class="h4" style="color:#527ebc">Qubit · Gestión de Alumnos</h2>
@@ -421,34 +442,38 @@
             </div>
             <form id="qubitLogin">
                 <label for="qubitEmail" class="form-label">Correo electrónico</label>
-                <input id="qubitEmail" name="username" type="email" class="form-control mb-3" autocomplete="username" required>
+                <input id="qubitEmail" name="username" type="email" class="form-control mb-3" autocomplete="username"
+                    required>
                 <label for="qubitPassword" class="form-label">Contraseña</label>
                 <div class="input-group mb-3">
-                    <input id="qubitPassword" name="password" type="password" class="form-control" autocomplete="current-password" required>
+                    <input id="qubitPassword" name="password" type="password" class="form-control"
+                        autocomplete="current-password" required>
                     <button id="qubitMostrarPassword" type="button" class="btn btn-light text-secondary px-2"
                         aria-controls="qubitPassword" aria-label="Mostrar contraseña" title="Mostrar contraseña">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
-                            <circle cx="12" cy="12" r="3"/>
-                            <path id="qubitPasswordTachado" d="M3 3l18 18" style="display:none"/>
+                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+                            <circle cx="12" cy="12" r="3" />
+                            <path id="qubitPasswordTachado" d="M3 3l18 18" style="display:none" />
                         </svg>
                     </button>
                 </div>
                 <button id="qubitEntrar" class="btn btn-primary w-100" type="submit" disabled>
-                    <span id="qubitEntrarSpinner" class="spinner-border spinner-border-sm me-2 d-none"
-                        role="status" aria-hidden="true"></span>
+                    <span id="qubitEntrarSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status"
+                        aria-hidden="true"></span>
                     <span id="qubitEntrarTexto">Iniciar sesión</span>
                 </button>
             </form>
-            <p id="qubitEstado" class="small text-secondary mt-3 mb-0" role="status" aria-live="polite">Verificando sesión…</p>
-            <button id="qubitCancelar" type="button" class="btn btn-outline-secondary btn-sm mt-3" hidden>Cancelar / cerrar sesión</button>
-            <small class="d-block text-center text-muted mt-3" style="font-size: 0.65rem;">© Copyright 2026 <strong>Profesor en Física Augusto Rodrigo Alterats</strong>.</small>
+            <p id="qubitEstado" class="small text-secondary mt-3 mb-0" role="status" aria-live="polite">Verificando
+                sesión…</p>
+            <button id="qubitCancelar" type="button" class="btn btn-outline-secondary btn-sm mt-3" hidden>Cancelar /
+                cerrar sesión</button>
+            <small class="d-block text-center text-muted mt-3" style="font-size: 0.65rem;">© Copyright 2026
+                <strong>Profesor en Física Augusto Rodrigo Alterats</strong>.</small>
         </div>
     </section>
-    <div id="qubitModalCerrarSesion" class="modal fade" tabindex="-1"
-        aria-labelledby="qubitModalCerrarSesionTitulo" aria-describedby="qubitModalCerrarSesionMensaje"
-        aria-hidden="true">
+    <div id="qubitModalCerrarSesion" class="modal fade" tabindex="-1" aria-labelledby="qubitModalCerrarSesionTitulo"
+        aria-describedby="qubitModalCerrarSesionMensaje" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content rounded-4 shadow-lg" style="border-radius:1.25rem">
                 <div class="modal-header">
@@ -465,9 +490,11 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button id="qubitConfirmarCerrarSesion" type="button" class="btn btn-qubit-cerrar-sesion-solid">Cerrar sesión</button>
+                    <button id="qubitConfirmarCerrarSesion" type="button"
+                        class="btn btn-qubit-cerrar-sesion-solid">Cerrar sesión</button>
                 </div>
-                <small class="d-block text-center text-muted mb-3" style="font-size: 0.65rem;">© Copyright 2026 <strong>Profesor en Física Augusto Rodrigo Alterats</strong>.</small>
+                <small class="d-block text-center text-muted mb-3" style="font-size: 0.65rem;">© Copyright 2026
+                    <strong>Profesor en Física Augusto Rodrigo Alterats</strong>.</small>
             </div>
         </div>
     </div>
@@ -602,12 +629,12 @@
         <div id="alertasTareas"></div>
 
         <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1080;">
-            <div id="avisoCambioClase" class="toast text-bg-danger border-0" role="alert"
-                aria-live="assertive" aria-atomic="true" data-bs-delay="30000">
+            <div id="avisoCambioClase" class="toast text-bg-danger border-0" role="alert" aria-live="assertive"
+                aria-atomic="true" data-bs-delay="30000">
                 <div class="toast-header bg-danger text-white border-0">
                     <strong class="me-auto">⏰ Próxima clase</strong>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"
-                        aria-label="Cerrar" title="Cerrar aviso."></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Cerrar"
+                        title="Cerrar aviso."></button>
                 </div>
                 <div class="toast-body" id="avisoCambioClaseBody"></div>
             </div>
@@ -714,8 +741,9 @@
                                 <div class="row mb-3">
                                     <div class="col-md-4">
                                         <div class="d-flex align-items-center mb-1">
-                                            <input class="form-check-input fs-5 me-2 mt-0" type="checkbox" name="modoReg"
-                                                id="modoAsistencia" value="asistencia" onchange="toggleModo(this)">
+                                            <input class="form-check-input fs-5 me-2 mt-0" type="checkbox"
+                                                name="modoReg" id="modoAsistencia" value="asistencia"
+                                                onchange="toggleModo(this)">
                                             <h5 class="mb-0"><label for="modoAsistencia" style="cursor: pointer;">Fecha
                                                     de asistencia</label></h5>
                                         </div>
@@ -724,8 +752,9 @@
                                     </div>
                                     <div class="col-md-4">
                                         <div class="d-flex align-items-center mb-1">
-                                            <input class="form-check-input fs-5 me-2 mt-0" type="checkbox" name="modoReg"
-                                                id="modoEvaluacion" value="evaluacion" onchange="toggleModo(this)">
+                                            <input class="form-check-input fs-5 me-2 mt-0" type="checkbox"
+                                                name="modoReg" id="modoEvaluacion" value="evaluacion"
+                                                onchange="toggleModo(this)">
                                             <h5 class="mb-0"><label for="modoEvaluacion" style="cursor: pointer;">Fecha
                                                     de evaluación</label></h5>
                                         </div>
@@ -760,27 +789,37 @@
                                             <div class="accordion-body">
                                                 <div class="d-flex flex-wrap gap-3">
                                                     <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" id="cerrarNotasC1"
+                                                        <input class="form-check-input" type="checkbox"
+                                                            id="cerrarNotasC1"
                                                             onchange="actualizarCierreNotas('c1', this.checked)">
-                                                        <label class="form-check-label" for="cerrarNotasC1">Cerrar 1° cuatrimestre</label>
+                                                        <label class="form-check-label" for="cerrarNotasC1">Cerrar 1°
+                                                            cuatrimestre</label>
                                                     </div>
                                                     <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" id="cerrarNotasC2"
+                                                        <input class="form-check-input" type="checkbox"
+                                                            id="cerrarNotasC2"
                                                             onchange="actualizarCierreNotas('c2', this.checked)">
-                                                        <label class="form-check-label" for="cerrarNotasC2">Cerrar 2° cuatrimestre</label>
+                                                        <label class="form-check-label" for="cerrarNotasC2">Cerrar 2°
+                                                            cuatrimestre</label>
                                                     </div>
                                                     <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" id="cerrarNotasDic"
+                                                        <input class="form-check-input" type="checkbox"
+                                                            id="cerrarNotasDic"
                                                             onchange="actualizarCierreNotas('dic', this.checked)">
-                                                        <label class="form-check-label" for="cerrarNotasDic">Cerrar Diciembre</label>
+                                                        <label class="form-check-label" for="cerrarNotasDic">Cerrar
+                                                            Diciembre</label>
                                                     </div>
                                                     <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" id="cerrarNotasFeb"
+                                                        <input class="form-check-input" type="checkbox"
+                                                            id="cerrarNotasFeb"
                                                             onchange="actualizarCierreNotas('feb', this.checked)">
-                                                        <label class="form-check-label" for="cerrarNotasFeb">Cerrar Febrero</label>
+                                                        <label class="form-check-label" for="cerrarNotasFeb">Cerrar
+                                                            Febrero</label>
                                                     </div>
                                                 </div>
-                                                <small class="text-muted">El cierre se aplica solo al curso seleccionado. Sus notas no se pueden editar desde la planilla ni desde la ficha del alumno.</small>
+                                                <small class="text-muted">El cierre se aplica solo al curso
+                                                    seleccionado. Sus notas no se pueden editar desde la planilla ni
+                                                    desde la ficha del alumno.</small>
                                             </div>
                                         </div>
                                     </div>
@@ -882,7 +921,8 @@
                                                             filtro</button>
                                                     </div>
                                                 </div>
-                                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+                                                <div
+                                                    class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
                                                     <small id="resultadoFiltroPlanilla" class="text-muted" role="status"
                                                         aria-live="polite"></small>
                                                     <div class="d-flex flex-wrap gap-2">
@@ -906,8 +946,8 @@
 
                                 <div class="d-flex flex-wrap justify-content-end gap-2 mb-2">
                                     <button id="btnMostrarFilasOcultasPlanilla"
-                                        class="btn btn-outline-secondary btn-sm d-none"
-                                        type="button" onclick="mostrarFilasOcultasPlanilla()">
+                                        class="btn btn-outline-secondary btn-sm d-none" type="button"
+                                        onclick="mostrarFilasOcultasPlanilla()">
                                         Mostrar filas ocultas
                                     </button>
                                     <div class="dropdown">
@@ -916,8 +956,7 @@
                                             type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                             Mostrar columnas ocultas
                                         </button>
-                                        <ul id="menuColumnasOcultasPlanilla"
-                                            class="dropdown-menu dropdown-menu-end"
+                                        <ul id="menuColumnasOcultasPlanilla" class="dropdown-menu dropdown-menu-end"
                                             aria-labelledby="btnColumnasOcultasPlanilla"></ul>
                                     </div>
                                 </div>
@@ -928,28 +967,43 @@
                                         <thead>
 
                                             <tr>
-                                                <th rowspan="2" class="align-middle text-center fs-5" data-columna-planilla="0">Alumno</th>
-                                                <th rowspan="2" class="align-middle text-center" id="columnaDinamica" data-columna-planilla="1"
-                                                    style="min-width: 120px;">Asist. Diaria</th>
-                                                <th colspan="3" class="text-center" data-columna-inicio="2">1° Cuatrimestre</th>
-                                                <th colspan="3" class="text-center" data-columna-inicio="5">2° Cuatrimestre</th>
-                                                <th rowspan="2" class="align-middle text-center" data-columna-planilla="8"
-                                                    style="width: 75px; min-width: 75px;">Prom.<br>Cuatrim.</th>
-                                                <th rowspan="2" class="align-middle text-center" data-columna-planilla="9"
+                                                <th rowspan="2" class="align-middle text-center fs-5"
+                                                    data-columna-planilla="0">Alumno</th>
+                                                <th rowspan="2" class="align-middle text-center" id="columnaDinamica"
+                                                    data-columna-planilla="1" style="min-width: 120px;">Asist. Diaria
+                                                </th>
+                                                <th colspan="3" class="text-center" data-columna-inicio="2">1°
+                                                    Cuatrimestre</th>
+                                                <th colspan="3" class="text-center" data-columna-inicio="5">2°
+                                                    Cuatrimestre</th>
+                                                <th rowspan="2" class="align-middle text-center"
+                                                    data-columna-planilla="8" style="width: 75px; min-width: 75px;">
+                                                    Prom.<br>Cuatrim.</th>
+                                                <th rowspan="2" class="align-middle text-center"
+                                                    data-columna-planilla="9"
                                                     style="font-size: 0.75rem; line-height: 1.1; width: 75px; min-width: 75px;">
-                                                    Diciembre<br>Intensif.<br>de los Aprend.</th>
-                                                <th rowspan="2" class="align-middle text-center" data-columna-planilla="10"
-                                                    style="width: 75px; min-width: 75px;">Febrero</th>
-                                                <th rowspan="2" class="align-middle text-center" data-columna-planilla="11"
-                                                    style="width: 75px; min-width: 75px;">Prom.<br>Final</th>
+                                                    Examen<br>Diciembre</th>
+                                                <th rowspan="2" class="align-middle text-center"
+                                                    data-columna-planilla="10"
+                                                    style="font-size: 0.75rem; line-height: 1.1; width: 75px; min-width: 75px;">
+                                                    Examen<br>Febrero/<br>Marzo</th>
+                                                <th rowspan="2" class="align-middle text-center"
+                                                    data-columna-planilla="11" style="width: 75px; min-width: 75px;">
+                                                    Prom.<br>Final</th>
                                             </tr>
                                             <tr class="text-center align-middle">
-                                                <th data-columna-planilla="2" style="width: 75px; min-width: 75px;">% Asist.</th>
-                                                <th data-columna-planilla="3" style="width: 75px; min-width: 75px;">Inst. Comp.</th>
-                                                <th data-columna-planilla="4" style="width: 75px; min-width: 75px;">Nota</th>
-                                                <th data-columna-planilla="5" style="width: 75px; min-width: 75px;">% Asist.</th>
-                                                <th data-columna-planilla="6" style="width: 75px; min-width: 75px;">Inst. Comp.</th>
-                                                <th data-columna-planilla="7" style="width: 75px; min-width: 75px;">Nota</th>
+                                                <th data-columna-planilla="2" style="width: 75px; min-width: 75px;">%
+                                                    Asist.</th>
+                                                <th data-columna-planilla="3" style="width: 75px; min-width: 75px;">
+                                                    Inst. Comp.</th>
+                                                <th data-columna-planilla="4" style="width: 75px; min-width: 75px;">Nota
+                                                </th>
+                                                <th data-columna-planilla="5" style="width: 75px; min-width: 75px;">%
+                                                    Asist.</th>
+                                                <th data-columna-planilla="6" style="width: 75px; min-width: 75px;">
+                                                    Inst. Comp.</th>
+                                                <th data-columna-planilla="7" style="width: 75px; min-width: 75px;">Nota
+                                                </th>
                                             </tr>
 
                                         </thead>
@@ -974,8 +1028,11 @@
                                             aria-labelledby="encabezadoEstadisticasCursoPlanilla">
                                             <div class="accordion-body p-2">
                                                 <div class="d-flex justify-content-end align-items-center gap-2 mb-2">
-                                                    <label for="selectorVistaEstadisticasCurso" class="form-label mb-0 small fw-bold">Mostrar estadísticas:</label>
-                                                    <select id="selectorVistaEstadisticasCurso" class="form-select form-select-sm w-auto"
+                                                    <label for="selectorVistaEstadisticasCurso"
+                                                        class="form-label mb-0 small fw-bold">Mostrar
+                                                        estadísticas:</label>
+                                                    <select id="selectorVistaEstadisticasCurso"
+                                                        class="form-select form-select-sm w-auto"
                                                         onchange="cambiarVistaEstadisticas(this.value)">
                                                         <option value="instancia">Por instancia</option>
                                                         <option value="acumulada">Acumuladas</option>
@@ -1020,23 +1077,26 @@
                                                     </table>
                                                 </div>
                                                 <div data-vista-estadistica="acumulada">
-                                                <h3 class="h6 mt-3">Resultados acumulados por instancia</h3>
-                                                <div class="table-responsive">
-                                                    <table class="table table-bordered table-sm text-center mb-0 tabla-estadisticas tabla-cortes-acumulados">
-                                                        <caption class="caption-top text-muted">Porcentajes sobre el total del curso. Si falta la nota necesaria para esa instancia, se cuenta como pendiente.</caption>
-                                                        <thead class="table-light">
-                                                            <tr>
-                                                                <th>Curso</th>
-                                                                <th>Instancia</th>
-                                                                <th class="text-primary">Aprobados (≥7)</th>
-                                                                <th class="text-success">Desaprobados (4-6)</th>
-                                                                <th class="text-danger">Aplazados (&lt;4)</th>
-                                                                <th class="text-secondary">Pendientes</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody id="tablaEstadisticasCursoPlanillaCortes"></tbody>
-                                                    </table>
-                                                </div>
+                                                    <h3 class="h6 mt-3">Resultados acumulados por instancia</h3>
+                                                    <div class="table-responsive">
+                                                        <table
+                                                            class="table table-bordered table-sm text-center mb-0 tabla-estadisticas tabla-cortes-acumulados">
+                                                            <caption class="caption-top text-muted">Porcentajes sobre el
+                                                                total del curso. Si falta la nota necesaria para esa
+                                                                instancia, se cuenta como pendiente.</caption>
+                                                            <thead class="table-light">
+                                                                <tr>
+                                                                    <th>Curso</th>
+                                                                    <th>Instancia</th>
+                                                                    <th class="text-primary">Aprobados (≥7)</th>
+                                                                    <th class="text-success">Desaprobados (4-6)</th>
+                                                                    <th class="text-danger">Aplazados (&lt;4)</th>
+                                                                    <th class="text-secondary">Pendientes</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody id="tablaEstadisticasCursoPlanillaCortes"></tbody>
+                                                        </table>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1103,7 +1163,8 @@
                                     placeholder="Ej.: Resolución N.º 123/26">
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label mb-0 fw-bold" for="cursoFechaInicioGestion">Toma de Posesión</label>
+                                <label class="form-label mb-0 fw-bold" for="cursoFechaInicioGestion">Toma de
+                                    Posesión</label>
                                 <input type="date" id="cursoFechaInicioGestion" class="form-control">
                             </div>
                             <div class="col-12 d-flex justify-content-end gap-2">
@@ -1558,7 +1619,8 @@
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <h5 class="mb-0 fw-bold">📊 Estadísticas Generales por Colegio / Escuela</h5>
                         <div class="d-flex align-items-center gap-2">
-                            <label for="selectorVistaEstadisticasGeneral" class="form-label mb-0 small fw-bold text-nowrap">Mostrar estadísticas:</label>
+                            <label for="selectorVistaEstadisticasGeneral"
+                                class="form-label mb-0 small fw-bold text-nowrap">Mostrar estadísticas:</label>
                             <select id="selectorVistaEstadisticasGeneral" class="form-select form-select-sm"
                                 onchange="cambiarVistaEstadisticas(this.value)">
                                 <option value="instancia">Por instancia</option>
@@ -1807,7 +1869,8 @@
                         </div>
                         <hr>
                         <h6 class="fw-bold">Notas</h6>
-                        <p class="small text-muted">Toque una nota para editarla junto con su fecha. Los promedios se recalculan al guardar.</p>
+                        <p class="small text-muted">Toque una nota para editarla junto con su fecha. Los promedios se
+                            recalculan al guardar.</p>
                         <div id="editNotasAlumno"></div>
                     </div>
                     <div class="modal-footer d-flex justify-content-between">
@@ -1824,8 +1887,8 @@
             </div>
         </div>
 
-        <dialog id="dialogEditarNota" aria-labelledby="dialogEditarNotaTitulo"
-            class="border-0 rounded shadow p-0" style="width: min(420px, calc(100vw - 32px));">
+        <dialog id="dialogEditarNota" aria-labelledby="dialogEditarNotaTitulo" class="border-0 rounded shadow p-0"
+            style="width: min(420px, calc(100vw - 32px));">
             <form onsubmit="aplicarEdicionNota(event)">
                 <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
                     <h5 id="dialogEditarNotaTitulo" class="mb-0">Editar nota</h5>
@@ -1969,9 +2032,11 @@
     <footer class="mt-5 pb-4 text-center" style="font-size: 0.85rem; color: #64748b;">
         <div style="color: #1f3a5f; font-weight: bold;">✳️ Versión 1.0.5</div>
         <div class="mb-3" style="font-size: 0.8rem;">Septiembre de 2026</div><br>
-        <div style="color: #334155;">© Copyright 2026 <strong>Profesor en Física Augusto Rodrigo Alterats</strong>. All Rights Reserved.</div>
+        <div style="color: #334155;">© Copyright 2026 <strong>Profesor en Física Augusto Rodrigo Alterats</strong>. All
+            Rights Reserved.</div>
         <div class="mt-2" style="font-size: 0.75rem; color: #94a3b8;">
-            Diseñado por <a href="https://github.com/augusalterats" target="_blank" rel="noopener noreferrer">@augusalterats</a> |
+            Diseñado por <a href="https://github.com/augusalterats" target="_blank"
+                rel="noopener noreferrer">@augusalterats</a> |
             MIT License
         </div>
     </footer>
@@ -8244,182 +8309,182 @@ ${celdaDinamicaHTML}
 
 
     <script>
-    (() => {
-        // IMPORTANTE: reemplazar con el UID COMPLETO de Authentication > Usuarios.
-        const UID_AUTORIZADO = "qWiCw76UuQgpM4pwqYG70svgRPx1";
-        const firebaseConfig = {
-            apiKey: "AIzaSyBGc32D_x8k2jQaA6FnNZQlGMRwjh6fzHg",
-            authDomain: "qubit-colegio.firebaseapp.com",
-            databaseURL: "https://qubit-colegio-default-rtdb.firebaseio.com/",
-            projectId: "qubit-colegio",
-            storageBucket: "qubit-colegio.firebasestorage.app",
-            messagingSenderId: "418584013649",
-            appId: "1:418584013649:web:6f5fcda48f1d3bb464c170",
-            measurementId: "G-F6RKWX67JP"
-        };
+        (() => {
+            // IMPORTANTE: reemplazar con el UID COMPLETO de Authentication > Usuarios.
+            const UID_AUTORIZADO = "qWiCw76UuQgpM4pwqYG70svgRPx1";
+            const firebaseConfig = {
+                apiKey: "AIzaSyBGc32D_x8k2jQaA6FnNZQlGMRwjh6fzHg",
+                authDomain: "qubit-colegio.firebaseapp.com",
+                databaseURL: "https://qubit-colegio-default-rtdb.firebaseio.com/",
+                projectId: "qubit-colegio",
+                storageBucket: "qubit-colegio.firebasestorage.app",
+                messagingSenderId: "418584013649",
+                appId: "1:418584013649:web:6f5fcda48f1d3bb464c170",
+                measurementId: "G-F6RKWX67JP"
+            };
 
-        const pantalla = document.getElementById('qubitAcceso');
-        const inicioCarga = document.getElementById('qubitInicioCarga');
-        const inicioCargaTexto = document.getElementById('qubitInicioCargaTexto');
-        const tarjetaAcceso = document.getElementById('qubitTarjeta');
-        const formulario = document.getElementById('qubitLogin');
-        const accesoEstado = document.getElementById('qubitAccesoEstado');
-        const accesoEstadoTexto = document.getElementById('qubitAccesoEstadoTexto');
-        const estado = document.getElementById('qubitEstado');
-        const entrar = document.getElementById('qubitEntrar');
-        const entrarSpinner = document.getElementById('qubitEntrarSpinner');
-        const entrarTexto = document.getElementById('qubitEntrarTexto');
-        const cancelar = document.getElementById('qubitCancelar');
-        const modalCerrarSesionEl = document.getElementById('qubitModalCerrarSesion');
-        const modalCerrarSesion = bootstrap.Modal.getOrCreateInstance(modalCerrarSesionEl);
-        const password = document.getElementById('qubitPassword');
-        const mostrarPassword = document.getElementById('qubitMostrarPassword');
-        const passwordTachado = document.getElementById('qubitPasswordTachado');
-        mostrarPassword.addEventListener('click', () => {
-            const visible = password.type === 'password';
-            password.type = visible ? 'text' : 'password';
-            const etiqueta = visible ? 'Ocultar contraseña' : 'Mostrar contraseña';
-            mostrarPassword.setAttribute('aria-label', etiqueta);
-            mostrarPassword.title = etiqueta;
-            passwordTachado.style.display = visible ? '' : 'none';
-        });
-        let iniciada = false, generacion = 0, cerrando = false;
-        function mensaje(texto, verificandoAcceso = false) {
-            if (tarjetaAcceso.hidden) {
-                inicioCargaTexto.textContent = texto;
-                return;
-            }
-            if (verificandoAcceso) {
-                estado.hidden = true;
-                accesoEstadoTexto.textContent = texto;
-                accesoEstado.hidden = false;
-                return;
-            }
-            accesoEstado.hidden = true;
-            estado.hidden = false;
-            estado.textContent = texto;
-        }
-        function mostrarFormularioAcceso() {
-            inicioCarga.hidden = true;
-            tarjetaAcceso.hidden = false;
-        }
-        function mostrarVerificacionCredenciales(mostrar) {
-            entrarSpinner.classList.toggle('d-none', !mostrar);
-            entrarTexto.textContent = mostrar ? 'Verificando…' : 'Iniciar sesión';
-            entrar.setAttribute('aria-busy', String(mostrar));
-        }
-        function bloquear() {
-            document.body.classList.add('qubit-bloqueado');
-            pantalla.hidden = false;
-            for (const el of document.body.children) {
-                if (el !== pantalla && !['SCRIPT','STYLE'].includes(el.tagName)) el.inert = true;
-            }
-        }
-        bloquear();
-        if (UID_AUTORIZADO === 'PEGAR_AQUI_TU_UID_COMPLETO' || !UID_AUTORIZADO.trim()) {
-            mensaje('Configuración pendiente: completá UID_AUTORIZADO en el archivo HTML.');
-            return;
-        }
-        try { firebase.initializeApp(firebaseConfig); }
-        catch (error) { mensaje('No se pudo inicializar Firebase: ' + (error.code || error.message)); return; }
-        const auth = firebase.auth();
-        window.qubitUsuarioAutorizado = () => !cerrando && auth.currentUser?.uid === UID_AUTORIZADO;
-        window.qubitMostrarAplicacion = () => {
-            if (!window.qubitUsuarioAutorizado()) return;
-            if (formulario.isConnected) {
-                formulario.remove();
-                history.replaceState(history.state, '');
-            }
-            document.body.classList.remove('qubit-bloqueado');
-            pantalla.hidden = true;
-            for (const el of document.body.children) {
-                if (el !== pantalla && !['SCRIPT','STYLE'].includes(el.tagName)) el.inert = false;
-            }
-            window.dispatchEvent(new Event('resize'));
-        };
-        async function salir() {
-            if (cerrando) return;
-            cerrando = true;
-            bloquear();
-            mensaje('Cerrando sesión…');
-            try { await auth.signOut(); location.reload(); }
-            catch (error) { cerrando = false; cancelar.hidden = false; mensaje('No se pudo cerrar la sesión. Volvé a intentarlo.'); }
-        }
-        cancelar.addEventListener('click', salir);
-        let confirmarCierreSesion = false;
-        modalCerrarSesionEl.addEventListener('hidden.bs.modal', () => {
-            if (!confirmarCierreSesion) return;
-            confirmarCierreSesion = false;
-            salir();
-        });
-        document.getElementById('qubitSalir').addEventListener('click', () => modalCerrarSesion.show());
-        document.getElementById('qubitConfirmarCerrarSesion').addEventListener('click', () => {
-            confirmarCierreSesion = true;
-            modalCerrarSesion.hide();
-        });
-        formulario.addEventListener('submit', async event => {
-            event.preventDefault();
-            if (password.type === 'text') mostrarPassword.click();
-            entrar.disabled = true;
-            mostrarVerificacionCredenciales(true);
-            mensaje('Verificando credenciales…');
-            try { await auth.signInWithEmailAndPassword(document.getElementById('qubitEmail').value.trim(), password.value); }
-            catch (error) {
-                mostrarVerificacionCredenciales(false);
-                mensaje('No se pudo iniciar sesión (' + (error.code || 'error') + '). Revisá tus credenciales y conexión.');
-                entrar.disabled = false;
-            }
-        });
-        auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).then(() => {
-            auth.onAuthStateChanged(async usuario => {
-                const actual = ++generacion;
-                if (cerrando) return;
-                if (!usuario || usuario.uid !== UID_AUTORIZADO) {
-                    bloquear();
-                    if (iniciada) { location.reload(); return; }
-                    if (usuario) {
-                        mostrarFormularioAcceso();
-                        mostrarVerificacionCredenciales(false);
-                        entrar.disabled = false;
-                        mensaje('Esta cuenta no está autorizada.');
-                        try { await auth.signOut(); } catch (error) { cancelar.hidden = false; }
-                        return;
-                    }
-                    mostrarFormularioAcceso();
-                    formulario.hidden = false; cancelar.hidden = true; entrar.disabled = false;
-                    mostrarVerificacionCredenciales(false);
-                    mensaje('Ingresá con tu cuenta autorizada.');
+            const pantalla = document.getElementById('qubitAcceso');
+            const inicioCarga = document.getElementById('qubitInicioCarga');
+            const inicioCargaTexto = document.getElementById('qubitInicioCargaTexto');
+            const tarjetaAcceso = document.getElementById('qubitTarjeta');
+            const formulario = document.getElementById('qubitLogin');
+            const accesoEstado = document.getElementById('qubitAccesoEstado');
+            const accesoEstadoTexto = document.getElementById('qubitAccesoEstadoTexto');
+            const estado = document.getElementById('qubitEstado');
+            const entrar = document.getElementById('qubitEntrar');
+            const entrarSpinner = document.getElementById('qubitEntrarSpinner');
+            const entrarTexto = document.getElementById('qubitEntrarTexto');
+            const cancelar = document.getElementById('qubitCancelar');
+            const modalCerrarSesionEl = document.getElementById('qubitModalCerrarSesion');
+            const modalCerrarSesion = bootstrap.Modal.getOrCreateInstance(modalCerrarSesionEl);
+            const password = document.getElementById('qubitPassword');
+            const mostrarPassword = document.getElementById('qubitMostrarPassword');
+            const passwordTachado = document.getElementById('qubitPasswordTachado');
+            mostrarPassword.addEventListener('click', () => {
+                const visible = password.type === 'password';
+                password.type = visible ? 'text' : 'password';
+                const etiqueta = visible ? 'Ocultar contraseña' : 'Mostrar contraseña';
+                mostrarPassword.setAttribute('aria-label', etiqueta);
+                mostrarPassword.title = etiqueta;
+                passwordTachado.style.display = visible ? '' : 'none';
+            });
+            let iniciada = false, generacion = 0, cerrando = false;
+            function mensaje(texto, verificandoAcceso = false) {
+                if (tarjetaAcceso.hidden) {
+                    inicioCargaTexto.textContent = texto;
                     return;
                 }
-                if (iniciada) return;
-                formulario.hidden = true; cancelar.hidden = false;
-                mensaje('Verificando acceso a la base de datos…', true);
-                try {
-                    const snapshot = await firebase.database().ref('colegio_illia_backup').once('value');
-                    if (actual !== generacion || !window.qubitUsuarioAutorizado()) return;
-                    // No leer datos locales hasta verificar la identidad y el acceso a Firebase.
-                    let copiaLocal;
-                    try { copiaLocal = JSON.parse(localStorage.getItem('escuela')); } catch (_) {}
-                    if (copiaLocal?._sincronizacionPendiente === true && snapshot.exists()) {
-                        if (!confirm('Hay cambios locales pendientes. Al continuar se sincronizarán y podrán reemplazar la copia de Firebase. ¿Continuar?')) { await salir(); return; }
-                    }
-                    window.qubitSnapshotInicial = snapshot;
-                    iniciada = true;
-                    const codigo = document.createElement('script');
-                    codigo.textContent = document.getElementById('qubitCodigoAplicacion').textContent;
-                    document.body.appendChild(codigo);
-                    if (document.body.classList.contains('qubit-bloqueado')) mensaje('Cargando aplicación… Si no se abre, revisá la consola del navegador (F12).');
-                } catch (error) {
-                    mensaje('No se pudo acceder a Firebase (' + (error.code || error.message) + '). Revisá las reglas, el UID y la conexión.');
+                if (verificandoAcceso) {
+                    estado.hidden = true;
+                    accesoEstadoTexto.textContent = texto;
+                    accesoEstado.hidden = false;
+                    return;
                 }
-            }, error => {
-                mostrarFormularioAcceso();
-                mostrarVerificacionCredenciales(false);
-                entrar.disabled = false;
-                mensaje('Error de autenticación: ' + (error.code || error.message));
+                accesoEstado.hidden = true;
+                estado.hidden = false;
+                estado.textContent = texto;
+            }
+            function mostrarFormularioAcceso() {
+                inicioCarga.hidden = true;
+                tarjetaAcceso.hidden = false;
+            }
+            function mostrarVerificacionCredenciales(mostrar) {
+                entrarSpinner.classList.toggle('d-none', !mostrar);
+                entrarTexto.textContent = mostrar ? 'Verificando…' : 'Iniciar sesión';
+                entrar.setAttribute('aria-busy', String(mostrar));
+            }
+            function bloquear() {
+                document.body.classList.add('qubit-bloqueado');
+                pantalla.hidden = false;
+                for (const el of document.body.children) {
+                    if (el !== pantalla && !['SCRIPT', 'STYLE'].includes(el.tagName)) el.inert = true;
+                }
+            }
+            bloquear();
+            if (UID_AUTORIZADO === 'PEGAR_AQUI_TU_UID_COMPLETO' || !UID_AUTORIZADO.trim()) {
+                mensaje('Configuración pendiente: completá UID_AUTORIZADO en el archivo HTML.');
+                return;
+            }
+            try { firebase.initializeApp(firebaseConfig); }
+            catch (error) { mensaje('No se pudo inicializar Firebase: ' + (error.code || error.message)); return; }
+            const auth = firebase.auth();
+            window.qubitUsuarioAutorizado = () => !cerrando && auth.currentUser?.uid === UID_AUTORIZADO;
+            window.qubitMostrarAplicacion = () => {
+                if (!window.qubitUsuarioAutorizado()) return;
+                if (formulario.isConnected) {
+                    formulario.remove();
+                    history.replaceState(history.state, '');
+                }
+                document.body.classList.remove('qubit-bloqueado');
+                pantalla.hidden = true;
+                for (const el of document.body.children) {
+                    if (el !== pantalla && !['SCRIPT', 'STYLE'].includes(el.tagName)) el.inert = false;
+                }
+                window.dispatchEvent(new Event('resize'));
+            };
+            async function salir() {
+                if (cerrando) return;
+                cerrando = true;
+                bloquear();
+                mensaje('Cerrando sesión…');
+                try { await auth.signOut(); location.reload(); }
+                catch (error) { cerrando = false; cancelar.hidden = false; mensaje('No se pudo cerrar la sesión. Volvé a intentarlo.'); }
+            }
+            cancelar.addEventListener('click', salir);
+            let confirmarCierreSesion = false;
+            modalCerrarSesionEl.addEventListener('hidden.bs.modal', () => {
+                if (!confirmarCierreSesion) return;
+                confirmarCierreSesion = false;
+                salir();
             });
-        }).catch(error => mensaje('No se pudo configurar la sesión: ' + (error.code || error.message)));
-    })();
+            document.getElementById('qubitSalir').addEventListener('click', () => modalCerrarSesion.show());
+            document.getElementById('qubitConfirmarCerrarSesion').addEventListener('click', () => {
+                confirmarCierreSesion = true;
+                modalCerrarSesion.hide();
+            });
+            formulario.addEventListener('submit', async event => {
+                event.preventDefault();
+                if (password.type === 'text') mostrarPassword.click();
+                entrar.disabled = true;
+                mostrarVerificacionCredenciales(true);
+                mensaje('Verificando credenciales…');
+                try { await auth.signInWithEmailAndPassword(document.getElementById('qubitEmail').value.trim(), password.value); }
+                catch (error) {
+                    mostrarVerificacionCredenciales(false);
+                    mensaje('No se pudo iniciar sesión (' + (error.code || 'error') + '). Revisá tus credenciales y conexión.');
+                    entrar.disabled = false;
+                }
+            });
+            auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).then(() => {
+                auth.onAuthStateChanged(async usuario => {
+                    const actual = ++generacion;
+                    if (cerrando) return;
+                    if (!usuario || usuario.uid !== UID_AUTORIZADO) {
+                        bloquear();
+                        if (iniciada) { location.reload(); return; }
+                        if (usuario) {
+                            mostrarFormularioAcceso();
+                            mostrarVerificacionCredenciales(false);
+                            entrar.disabled = false;
+                            mensaje('Esta cuenta no está autorizada.');
+                            try { await auth.signOut(); } catch (error) { cancelar.hidden = false; }
+                            return;
+                        }
+                        mostrarFormularioAcceso();
+                        formulario.hidden = false; cancelar.hidden = true; entrar.disabled = false;
+                        mostrarVerificacionCredenciales(false);
+                        mensaje('Ingresá con tu cuenta autorizada.');
+                        return;
+                    }
+                    if (iniciada) return;
+                    formulario.hidden = true; cancelar.hidden = false;
+                    mensaje('Verificando acceso a la base de datos…', true);
+                    try {
+                        const snapshot = await firebase.database().ref('colegio_illia_backup').once('value');
+                        if (actual !== generacion || !window.qubitUsuarioAutorizado()) return;
+                        // No leer datos locales hasta verificar la identidad y el acceso a Firebase.
+                        let copiaLocal;
+                        try { copiaLocal = JSON.parse(localStorage.getItem('escuela')); } catch (_) { }
+                        if (copiaLocal?._sincronizacionPendiente === true && snapshot.exists()) {
+                            if (!confirm('Hay cambios locales pendientes. Al continuar se sincronizarán y podrán reemplazar la copia de Firebase. ¿Continuar?')) { await salir(); return; }
+                        }
+                        window.qubitSnapshotInicial = snapshot;
+                        iniciada = true;
+                        const codigo = document.createElement('script');
+                        codigo.textContent = document.getElementById('qubitCodigoAplicacion').textContent;
+                        document.body.appendChild(codigo);
+                        if (document.body.classList.contains('qubit-bloqueado')) mensaje('Cargando aplicación… Si no se abre, revisá la consola del navegador (F12).');
+                    } catch (error) {
+                        mensaje('No se pudo acceder a Firebase (' + (error.code || error.message) + '). Revisá las reglas, el UID y la conexión.');
+                    }
+                }, error => {
+                    mostrarFormularioAcceso();
+                    mostrarVerificacionCredenciales(false);
+                    entrar.disabled = false;
+                    mensaje('Error de autenticación: ' + (error.code || error.message));
+                });
+            }).catch(error => mensaje('No se pudo configurar la sesión: ' + (error.code || error.message)));
+        })();
     </script>
 
 </body>
