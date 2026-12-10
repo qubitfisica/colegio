@@ -830,14 +830,14 @@
                                                             id="cerrarNotasDic"
                                                             onchange="actualizarCierreNotas('dic', this.checked)">
                                                         <label class="form-check-label" for="cerrarNotasDic">Cerrar
-                                                            Diciembre</label>
+                                                            Examen Diciembre</label>
                                                     </div>
                                                     <div class="form-check">
                                                         <input class="form-check-input" type="checkbox"
                                                             id="cerrarNotasFeb"
                                                             onchange="actualizarCierreNotas('feb', this.checked)">
                                                         <label class="form-check-label" for="cerrarNotasFeb">Cerrar
-                                                            Febrero</label>
+                                                            Examen Febrero/Marzo</label>
                                                     </div>
                                                 </div>
                                                 <small class="text-muted">El cierre se aplica solo al curso
@@ -868,12 +868,12 @@
                                                             onchange="aplicarFiltroPlanilla()">
                                                             <option value="c1">1° Cuatrimestre</option>
                                                             <option value="c2">2° Cuatrimestre</option>
-                                                            <option value="comp1">Inst. complementaria — 1° Cuatrimestre
+                                                            <option value="comp1">Inst. Compensatorio — 1° Cuatrimestre
                                                             </option>
-                                                            <option value="comp2">Inst. complementaria — 2° Cuatrimestre
+                                                            <option value="comp2">Inst. Compensatorio — 2° Cuatrimestre
                                                             </option>
-                                                            <option value="dic">Diciembre</option>
-                                                            <option value="feb">Febrero</option>
+                                                            <option value="dic">Examen Diciembre</option>
+                                                            <option value="feb">Examen Febrero/Marzo</option>
                                                             <option value="final">Promedio final</option>
                                                         </select>
                                                     </div>
@@ -1018,13 +1018,13 @@
                                                 <th data-columna-planilla="2" style="width: 75px; min-width: 75px;">%
                                                     Asist.</th>
                                                 <th data-columna-planilla="3" style="width: 75px; min-width: 75px;">
-                                                    Inst. Comp.</th>
+                                                    Inst. Compensatorio</th>
                                                 <th data-columna-planilla="4" style="width: 75px; min-width: 75px;">Nota
                                                 </th>
                                                 <th data-columna-planilla="5" style="width: 75px; min-width: 75px;">%
                                                     Asist.</th>
                                                 <th data-columna-planilla="6" style="width: 75px; min-width: 75px;">
-                                                    Inst. Comp.</th>
+                                                    Inst. Compensatorio</th>
                                                 <th data-columna-planilla="7" style="width: 75px; min-width: 75px;">Nota
                                                 </th>
                                             </tr>
@@ -3771,7 +3771,7 @@
                 opt1.innerHTML += `<option value="1_e${i}">Evaluación ${i}</option>`;
                 opt1.innerHTML += `<option value="1_r${i}">Recuperatorio ${i}</option>`;
             }
-            opt1.innerHTML += `<option value="1_comp">Inst. Complementaria</option>`;
+            opt1.innerHTML += `<option value="1_comp">Inst. Compensatorio</option>`;
             opt1.innerHTML += `<option value="add_c1">👉🏻 Agregar evaluación</option>`;
             select.appendChild(opt1);
 
@@ -3781,14 +3781,14 @@
                 opt2.innerHTML += `<option value="2_e${i}">Evaluación ${i}</option>`;
                 opt2.innerHTML += `<option value="2_r${i}">Recuperatorio ${i}</option>`;
             }
-            opt2.innerHTML += `<option value="2_comp">Inst. Complementaria</option>`;
+            opt2.innerHTML += `<option value="2_comp">Inst. Compensatorio</option>`;
             opt2.innerHTML += `<option value="add_c2">👉🏻 Agregar evaluación</option>`;
             select.appendChild(opt2);
 
             let optFinal = document.createElement("optgroup");
             optFinal.label = "Instancias Finales";
-            optFinal.innerHTML += `<option value="dic">Diciembre Intensificación</option>`;
-            optFinal.innerHTML += `<option value="feb">Febrero</option>`;
+            optFinal.innerHTML += `<option value="dic">Examen Diciembre</option>`;
+            optFinal.innerHTML += `<option value="feb">Examen Febrero/Marzo</option>`;
             select.appendChild(optFinal);
 
             if (actualVal) select.value = actualVal;
@@ -4765,7 +4765,7 @@
                                         <th rowspan="2" class="align-middle">Curso</th>
                                         <th colspan="4">1° Cuatrimestre</th>
                                         <th colspan="4">2° Cuatrimestre</th>
-                                        <th colspan="3">Examne Diciembre</th>
+                                        <th colspan="3">Examen Diciembre</th>
                                         <th colspan="3">Examen Febrero/Marzo</th>
                                         <th rowspan="2" class="align-middle">Total<br>Alumnos</th>
                                     </tr>
@@ -5368,12 +5368,12 @@
             });
 
             const encabezadosCompletos = tieneColumnaDinamica
-                ? ["Alumno", "Asist./Inst.", "1° C - % Asist.", "1° C - Inst. Comp.", "1° C - Nota",
-                    "2° C - % Asist.", "2° C - Inst. Comp.", "2° C - Nota", "Prom. Cuatrim.",
-                    "Diciembre", "Febrero", "Prom. Final"]
-                : ["Alumno", "1° C - % Asist.", "1° C - Inst. Comp.", "1° C - Nota",
-                    "2° C - % Asist.", "2° C - Inst. Comp.", "2° C - Nota", "Prom. Cuatrim.",
-                    "Diciembre", "Febrero", "Prom. Final"];
+                ? ["Alumno", "Asist./Inst.", "1° C - % Asist.", "1° C - Inst. Compensatorio", "1° C - Nota",
+                    "2° C - % Asist.", "2° C - Inst. Compensatorio", "2° C - Nota", "Prom. Cuatrim.",
+                    "Examen Diciembre", "Examen Febrero/Marzo", "Prom. Final"]
+                : ["Alumno", "1° C - % Asist.", "1° C - Inst. Compensatorio", "1° C - Nota",
+                    "2° C - % Asist.", "2° C - Inst. Compensatorio", "2° C - Nota", "Prom. Cuatrim.",
+                    "Examen Diciembre", "Examen Febrero/Marzo", "Prom. Final"];
             const indicesEncabezados = tieneColumnaDinamica
                 ? encabezadosCompletos.map((_, indice) => indice)
                 : encabezadosCompletos.map((_, indice) => indice === 0 ? 0 : indice + 1);
@@ -5674,10 +5674,10 @@
             "Alumno",
             "Columna dinámica (asistencia/evaluación)",
             "1° Cuatrimestre - % Asist.",
-            "1° Cuatrimestre - Inst. Comp.",
+            "1° Cuatrimestre - Inst. Compensatorio",
             "1° Cuatrimestre - Nota",
             "2° Cuatrimestre - % Asist.",
-            "2° Cuatrimestre - Inst. Comp.",
+            "2° Cuatrimestre - Inst. Compensatorio",
             "2° Cuatrimestre - Nota",
             "Promedio entre cuatrimestres",
             "Examen Diciembre",
@@ -6472,7 +6472,7 @@ ${celdaDinamicaHTML}
                         </ul>
                     </div>
                     <div class="card-footer bg-transparent d-flex justify-content-between align-items-center" style="font-size: 0.9rem;">
-                        <span>Inst. Comp${fComp1}: <strong class="fs-6 ${colorComp1}">${valComp1}</strong></span>
+                        <span>Inst. Compensatorio${fComp1}: <strong class="fs-6 ${colorComp1}">${valComp1}</strong></span>
                         <span>${lblPromC1} <strong class="fs-6 ${colorC1}">${displayC1}</strong></span>
                     </div>
                 </div>
@@ -6491,7 +6491,7 @@ ${celdaDinamicaHTML}
                         </ul>
                     </div>
                     <div class="card-footer bg-transparent d-flex justify-content-between align-items-center" style="font-size: 0.9rem;">
-                        <span>Inst. Comp${fComp2}: <strong class="fs-6 ${colorComp2}">${valComp2}</strong></span>
+                        <span>Inst. Compensatorio${fComp2}: <strong class="fs-6 ${colorComp2}">${valComp2}</strong></span>
                         <span>${lblPromC2} <strong class="fs-6 ${colorC2}">${displayC2}</strong></span>
                     </div>
                 </div>
@@ -6500,8 +6500,8 @@ ${celdaDinamicaHTML}
 
         <div class="card shadow-sm border-0 mb-3" style="background-color: #eef2f7;">
             <div class="card-body d-flex flex-wrap justify-content-between align-items-center p-3" style="font-size: 0.9rem;">
-                <span class="mb-1">Diciembre Intensif.${fDic}: <strong class="fs-6 ${colorDic}">${valDic}</strong></span>
-                <span class="mb-1">Febrero${fFeb}: <strong class="fs-6 ${colorFeb}">${valFeb}</strong></span>
+                <span class="mb-1">Examen Diciembre${fDic}: <strong class="fs-6 ${colorDic}">${valDic}</strong></span>
+                <span class="mb-1">Examen Febrero/Marzo${fFeb}: <strong class="fs-6 ${colorFeb}">${valFeb}</strong></span>
                 <span class="mb-1 fs-6">Prom. Final: <strong class="fs-5 ${colorProm}">${prom}</strong></span>
             </div>
         </div>
@@ -6663,9 +6663,9 @@ ${celdaDinamicaHTML}
 
             agregarSeccion("Instancias finales");
             const tarjetaFinales = Array.from(cuerpoInforme.querySelectorAll(".card"))
-                .find(tarjeta => tarjeta.innerText.includes("Diciembre Intensif."));
+                .find(tarjeta => tarjeta.innerText.includes("Examen Diciembre"));
             const filasFinales = Array.from(tarjetaFinales?.querySelectorAll(".card-body span") || []).map((campo, indice) => [
-                ["Diciembre Intensificación", "Febrero", "Promedio final"][indice] || "Resultado",
+                ["Examen Diciembre", "Examen Febrero/Marzo", "Promedio final"][indice] || "Resultado",
                 campo.querySelector("strong")?.innerText.trim() || "-"
             ]);
             agregarTabla(["Instancia", "Nota"], filasFinales);
@@ -6945,15 +6945,15 @@ ${celdaDinamicaHTML}
                     agregarCampo(grupo, `Evaluación ${j}`, `${c}_e${j}`);
                     agregarCampo(grupo, `Recuperatorio ${j}`, `${c}_r${j}`);
                 }
-                agregarCampo(grupo, "Inst. complementaria", `${c}_comp`, `nota_comp${c}`, 7);
+                agregarCampo(grupo, "Inst. Compensatorio", `${c}_comp`, `nota_comp${c}`, 7);
                 agregarCampo(grupo, "Nota sin evaluaciones", `nota${c}`);
             }
             const cuerpoFinales = crearSeccionAcordeon("finales", "Instancias finales");
             const finales = document.createElement("div");
             finales.className = "row g-2";
             cuerpoFinales.appendChild(finales);
-            agregarCampo(finales, "Diciembre intensificación", "dic", "nota_dic", 7);
-            agregarCampo(finales, "Febrero", "feb", "nota_feb", 7);
+            agregarCampo(finales, "Examen Diciembre", "dic", "nota_dic", 7);
+            agregarCampo(finales, "Examen Febrero/Marzo", "feb", "nota_feb", 7);
             const registrosAsistencia = Object.entries(alumno.asistencias || {})
                 .sort(([fechaA], [fechaB]) => fechaB.localeCompare(fechaA));
             const cuerpoAsistencia = crearSeccionAcordeon(
