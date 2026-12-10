@@ -6216,16 +6216,15 @@ ${celdaDinamicaHTML}
                 } else if (esEval && instanciaActual && !instanciaActual.startsWith("add_")) {
                     tabla.innerHTML += `
     <tr>
-        <td class="align-middle text-end fw-bold text-muted bg-light">Resumen de Notas:</td>
-        <td class="align-middle text-center bg-light" style="font-size: 0.85rem; line-height: 1.3;">
+        <td class="align-middle text-end fw-bold text-muted bg-light text-nowrap">Resumen de Notas:</td>
+        <td colspan="11" class="align-middle text-center bg-light text-nowrap" style="font-size: 0.85rem; line-height: 1.3;">
             <span class="text-primary fw-bold">Aprob: ${cAprob}</span> <span class="mx-1">|</span> 
             <span class="text-success fw-bold">Desap: ${cDesaprob}</span> <span class="mx-1">|</span> 
-            <span class="text-danger fw-bold">Aplaz: ${cAplaz}</span><br>
+            <span class="text-danger fw-bold">Aplaz: ${cAplaz}</span> <span class="mx-1">|</span>
             <span class="text-danger fw-bold">Aus: ${cAus}</span> <span class="mx-1">|</span> 
             <span class="text-muted fw-bold">S/Calif: ${cSin}</span> <span class="mx-1">|</span> 
             <span class="text-muted fw-bold">Total: ${totalAl}</span>
         </td>
-        <td colspan="10" class="bg-light"></td>
     </tr>
     `;
                 }
