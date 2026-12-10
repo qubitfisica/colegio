@@ -60,13 +60,23 @@
         .nombre-alumno-planilla {
             display: inline-flex;
             align-items: baseline;
+            flex: 0 1 450px;
             max-width: 450px;
+            min-width: 0;
+            overflow: hidden;
             white-space: nowrap;
             vertical-align: bottom;
         }
 
         #tablaExportar.columnas-planilla-ocultas .nombre-alumno-planilla {
             max-width: 100%;
+        }
+
+        .fila-nombre-alumno-planilla {
+            display: flex;
+            align-items: baseline;
+            flex-wrap: nowrap;
+            min-width: 0;
         }
 
         .otros-nombres-planilla {
@@ -79,6 +89,7 @@
         .numero-orden-alumno {
             font: inherit;
             font-size: 0.9rem;
+            flex: 0 0 auto;
             margin-right: 5px;
             padding: 0;
             border: 0;
@@ -87,11 +98,19 @@
         }
 
         .apellido-alumno-planilla {
-            flex: 0 0 auto;
+            flex: 0 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .primer-nombre-planilla {
-            flex: 0 0 auto;
+            flex: 0 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .separador-apellido-planilla {
@@ -102,6 +121,10 @@
         .otros-nombres-planilla {
             flex: 1 1 auto;
             margin-left: 0.25em;
+        }
+
+        .fila-nombre-alumno-planilla>.badge {
+            flex: 0 0 auto;
         }
 
         #tabla tr.alumno-seleccionado>td {
@@ -6147,7 +6170,7 @@ ${celdaMuestraDin}
 
 <tr data-alumno-index="${i}" data-seleccionado="${a.mejorPromedio === true}" class="${a.mejorPromedio === true ? "alumno-seleccionado" : ""}" data-c1="${displayC1}" data-c1-vacio="${String(displayC1 ?? "").trim() === ""}" data-c2="${displayC2}" data-c2-vacio="${String(displayC2 ?? "").trim() === ""}" data-comp1="${valorNumericoFiltro(valComp1)}" data-comp1-vacio="${String(valComp1 ?? "").trim() === ""}" data-comp2="${valorNumericoFiltro(valComp2)}" data-comp2-vacio="${String(valComp2 ?? "").trim() === ""}" data-dic="${valorNumericoFiltro(valDic)}" data-dic-vacio="${String(valDic ?? "").trim() === ""}" data-feb="${valorNumericoFiltro(valFeb)}" data-feb-vacio="${String(valFeb ?? "").trim() === ""}" data-final="${prom}" data-final-vacio="${String(prom ?? "").trim() === ""}" data-asist1="${totalHoras1 > 0 ? porcentaje1 : ''}" data-asist2="${totalHoras2 > 0 ? porcentaje2 : ''}">
 
-<td class="align-middle text-start fs-5"><div>${numeroOrden}<a href="#" onclick="mostrarInformeAlumno(${i}); return false;" class="text-decoration-none text-dark nombre-alumno-planilla" title="${a.nombre} - Ver informe detallado">${nombreFormateado}</a>${a.noAsisteMas === true ? ' <span class="badge align-middle" style="font-size: 0.65rem; font-weight: normal; color: #a34b50; background-color: #fceeee; border: 1px solid #efc9cc; box-shadow: 0 0 4px rgba(180, 70, 80, 0.12);" title="Este alumno ya no asiste">No asiste más</span>' : ''}</div><div class="casilla-mejor-promedio form-check small mt-1 ${mostrarCasillasMejorPromedio ? "" : "d-none"}"><input class="form-check-input" type="checkbox" id="mejorPromedio_${i}" ${a.mejorPromedio === true ? "checked" : ""} onchange="actualizarMarcaMejorPromedio(${i}, this.checked)"><label class="form-check-label" for="mejorPromedio_${i}" title="Marque si este alumno está entre los de mejor promedio del curso">Entre los mejores promedios</label></div></td>
+<td class="align-middle text-start fs-5"><div class="fila-nombre-alumno-planilla">${numeroOrden}<a href="#" onclick="mostrarInformeAlumno(${i}); return false;" class="text-decoration-none text-dark nombre-alumno-planilla" title="${a.nombre} - Ver informe detallado">${nombreFormateado}</a>${a.noAsisteMas === true ? ' <span class="badge align-middle" style="font-size: 0.65rem; font-weight: normal; color: #a34b50; background-color: #fceeee; border: 1px solid #efc9cc; box-shadow: 0 0 4px rgba(180, 70, 80, 0.12);" title="Este alumno ya no asiste">No asiste más</span>' : ''}</div><div class="casilla-mejor-promedio form-check small mt-1 ${mostrarCasillasMejorPromedio ? "" : "d-none"}"><input class="form-check-input" type="checkbox" id="mejorPromedio_${i}" ${a.mejorPromedio === true ? "checked" : ""} onchange="actualizarMarcaMejorPromedio(${i}, this.checked)"><label class="form-check-label" for="mejorPromedio_${i}" title="Marque si este alumno está entre los de mejor promedio del curso">Entre los mejores promedios</label></div></td>
 
 ${celdaDinamicaHTML}
 
@@ -6180,15 +6203,14 @@ ${celdaDinamicaHTML}
                 if (esAsist && fechaAsistVal) {
                     tabla.innerHTML += `
     <tr>
-        <td class="align-middle text-end fw-bold text-muted bg-light">Resumen del Día:</td>
-        <td class="align-middle text-center bg-light" style="font-size: 0.85rem; line-height: 1.3;">
+        <td class="align-middle text-end fw-bold text-muted bg-light text-nowrap">Resumen del Día:</td>
+        <td colspan="11" class="align-middle text-center bg-light text-nowrap" style="font-size: 0.85rem; line-height: 1.3;">
             <span class="text-success fw-bold">P: ${countP}</span> <span class="mx-1">|</span> 
             <span class="text-danger fw-bold">A: ${countA}</span> <span class="mx-1">|</span> 
-            <span class="text-warning text-dark fw-bold">Aj: ${countAj}</span><br>
+            <span class="text-warning text-dark fw-bold">Aj: ${countAj}</span> <span class="mx-1">|</span>
             <span class="text-muted fw-bold">S/Reg: ${totalAl - countP - countA - countAj}</span> <span class="mx-1">|</span> 
             <span class="text-muted fw-bold">Total: ${totalAl}</span>
         </td>
-        <td colspan="10" class="bg-light"></td>
     </tr>
     `;
                 } else if (esEval && instanciaActual && !instanciaActual.startsWith("add_")) {
