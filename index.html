@@ -868,9 +868,9 @@
                                                             onchange="aplicarFiltroPlanilla()">
                                                             <option value="c1">1° Cuatrimestre</option>
                                                             <option value="c2">2° Cuatrimestre</option>
-                                                            <option value="comp1">Inst. Compensatorio — 1° Cuatrimestre
+                                                            <option value="comp1">Inst. Comp. — 1° Cuatrimestre
                                                             </option>
-                                                            <option value="comp2">Inst. Compensatorio — 2° Cuatrimestre
+                                                            <option value="comp2">Inst. Comp. — 2° Cuatrimestre
                                                             </option>
                                                             <option value="dic">Examen Diciembre</option>
                                                             <option value="feb">Examen Febrero/Marzo</option>
@@ -1018,13 +1018,13 @@
                                                 <th data-columna-planilla="2" style="width: 75px; min-width: 75px;">%
                                                     Asist.</th>
                                                 <th data-columna-planilla="3" style="width: 75px; min-width: 75px;">
-                                                    Inst. Compensatorio</th>
+                                                    Inst. Comp.</th>
                                                 <th data-columna-planilla="4" style="width: 75px; min-width: 75px;">Nota
                                                 </th>
                                                 <th data-columna-planilla="5" style="width: 75px; min-width: 75px;">%
                                                     Asist.</th>
                                                 <th data-columna-planilla="6" style="width: 75px; min-width: 75px;">
-                                                    Inst. Compensatorio</th>
+                                                    Inst. Comp.</th>
                                                 <th data-columna-planilla="7" style="width: 75px; min-width: 75px;">Nota
                                                 </th>
                                             </tr>
@@ -3771,7 +3771,7 @@
                 opt1.innerHTML += `<option value="1_e${i}">Evaluación ${i}</option>`;
                 opt1.innerHTML += `<option value="1_r${i}">Recuperatorio ${i}</option>`;
             }
-            opt1.innerHTML += `<option value="1_comp">Inst. Compensatorio</option>`;
+            opt1.innerHTML += `<option value="1_comp">Inst. Comp.</option>`;
             opt1.innerHTML += `<option value="add_c1">👉🏻 Agregar evaluación</option>`;
             select.appendChild(opt1);
 
@@ -3781,7 +3781,7 @@
                 opt2.innerHTML += `<option value="2_e${i}">Evaluación ${i}</option>`;
                 opt2.innerHTML += `<option value="2_r${i}">Recuperatorio ${i}</option>`;
             }
-            opt2.innerHTML += `<option value="2_comp">Inst. Compensatorio</option>`;
+            opt2.innerHTML += `<option value="2_comp">Inst. Comp.</option>`;
             opt2.innerHTML += `<option value="add_c2">👉🏻 Agregar evaluación</option>`;
             select.appendChild(opt2);
 
@@ -5368,11 +5368,11 @@
             });
 
             const encabezadosCompletos = tieneColumnaDinamica
-                ? ["Alumno", "Asist./Inst.", "1° C - % Asist.", "1° C - Inst. Compensatorio", "1° C - Nota",
-                    "2° C - % Asist.", "2° C - Inst. Compensatorio", "2° C - Nota", "Prom. Cuatrim.",
+                ? ["Alumno", "Asist./Inst.", "1° C - % Asist.", "1° C - Inst. Comp.", "1° C - Nota",
+                    "2° C - % Asist.", "2° C - Inst. Comp.", "2° C - Nota", "Prom. Cuatrim.",
                     "Examen Diciembre", "Examen Febrero/Marzo", "Prom. Final"]
-                : ["Alumno", "1° C - % Asist.", "1° C - Inst. Compensatorio", "1° C - Nota",
-                    "2° C - % Asist.", "2° C - Inst. Compensatorio", "2° C - Nota", "Prom. Cuatrim.",
+                : ["Alumno", "1° C - % Asist.", "1° C - Inst. Comp.", "1° C - Nota",
+                    "2° C - % Asist.", "2° C - Inst. Comp.", "2° C - Nota", "Prom. Cuatrim.",
                     "Examen Diciembre", "Examen Febrero/Marzo", "Prom. Final"];
             const indicesEncabezados = tieneColumnaDinamica
                 ? encabezadosCompletos.map((_, indice) => indice)
@@ -5674,10 +5674,10 @@
             "Alumno",
             "Columna dinámica (asistencia/evaluación)",
             "1° Cuatrimestre - % Asist.",
-            "1° Cuatrimestre - Inst. Compensatorio",
+            "1° Cuatrimestre - Inst. Comp.",
             "1° Cuatrimestre - Nota",
             "2° Cuatrimestre - % Asist.",
-            "2° Cuatrimestre - Inst. Compensatorio",
+            "2° Cuatrimestre - Inst. Comp.",
             "2° Cuatrimestre - Nota",
             "Promedio entre cuatrimestres",
             "Examen Diciembre",
@@ -6472,7 +6472,7 @@ ${celdaDinamicaHTML}
                         </ul>
                     </div>
                     <div class="card-footer bg-transparent d-flex justify-content-between align-items-center" style="font-size: 0.9rem;">
-                        <span>Inst. Compensatorio${fComp1}: <strong class="fs-6 ${colorComp1}">${valComp1}</strong></span>
+                        <span>Inst. Comp.${fComp1}: <strong class="fs-6 ${colorComp1}">${valComp1}</strong></span>
                         <span>${lblPromC1} <strong class="fs-6 ${colorC1}">${displayC1}</strong></span>
                     </div>
                 </div>
@@ -6491,7 +6491,7 @@ ${celdaDinamicaHTML}
                         </ul>
                     </div>
                     <div class="card-footer bg-transparent d-flex justify-content-between align-items-center" style="font-size: 0.9rem;">
-                        <span>Inst. Compensatorio${fComp2}: <strong class="fs-6 ${colorComp2}">${valComp2}</strong></span>
+                        <span>Inst. Comp.${fComp2}: <strong class="fs-6 ${colorComp2}">${valComp2}</strong></span>
                         <span>${lblPromC2} <strong class="fs-6 ${colorC2}">${displayC2}</strong></span>
                     </div>
                 </div>
@@ -6945,7 +6945,7 @@ ${celdaDinamicaHTML}
                     agregarCampo(grupo, `Evaluación ${j}`, `${c}_e${j}`);
                     agregarCampo(grupo, `Recuperatorio ${j}`, `${c}_r${j}`);
                 }
-                agregarCampo(grupo, "Inst. Compensatorio", `${c}_comp`, `nota_comp${c}`, 7);
+                agregarCampo(grupo, "Inst. Comp.", `${c}_comp`, `nota_comp${c}`, 7);
                 agregarCampo(grupo, "Nota sin evaluaciones", `nota${c}`);
             }
             const cuerpoFinales = crearSeccionAcordeon("finales", "Instancias finales");
