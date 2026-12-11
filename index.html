@@ -4646,7 +4646,7 @@
                         }).join("");
                         const filaCorte = document.createElement("tr");
                         const celdaCurso = indiceCorte === 0
-                            ? `<td rowspan="${Object.keys(cortesAcumulados).length}" class="celda-curso-combinada text-start align-middle">${escaparHtml(nombreCursoDisplay)}</td>`
+                            ? `<td rowspan="${Object.keys(cortesAcumulados).length}" class="celda-curso-combinada text-center align-middle">${escaparHtml(nombreCursoDisplay)}</td>`
                             : "";
                         filaCorte.classList.toggle("grupo-curso-inicio", indiceCorte === 0);
                         filaCorte.classList.toggle("grupo-curso-fin", indiceCorte === Object.keys(cortesAcumulados).length - 1);
@@ -4658,12 +4658,12 @@
                 let tr = document.createElement("tr");
                 tr.innerHTML = totalAlumnos === 0
                     ? `
-            <td class="fw-bold text-start text-dark">${nombreCursoDisplay}</td>
+            <td class="fw-bold text-center text-dark">${nombreCursoDisplay}</td>
             ${Array.from({ length: 14 }, () => `<td><span class="text-muted fw-bold">----</span><span class="text-muted d-block">&nbsp;</span></td>`).join("")}
             <td class="fw-bold bg-light text-muted">----</td>
         `
                     : `
-            <td class="fw-bold text-start text-dark">${nombreCursoDisplay}</td>
+            <td class="fw-bold text-center text-dark">${nombreCursoDisplay}</td>
             <td class="fw-bold text-secondary bg-light">${porcentaje_asistencia1}</td>
             <td><span class="text-primary fw-bold">${c1_aprob}</span><span class="text-muted d-block">(${p_c1_aprob}%)</span></td>
             <td><span class="text-success fw-bold">${c1_desaprob}</span><span class="text-muted d-block">(${p_c1_desaprob}%)</span></td>
