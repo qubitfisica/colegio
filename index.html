@@ -5186,7 +5186,7 @@
                             body: filasCuat,
                             columnStyles: Object.fromEntries(Array.from({ length: 9 }, (_, indice) => [
                                 indice,
-                                { halign: indice === 0 ? "left" : "center", cellWidth: (anchoPagina - 28) / 9 }
+                                { halign: "center", cellWidth: (anchoPagina - 28) / 9 }
                             ])),
                             didParseCell: data => {
                                 if (data.section !== "body" || data.column.index === 0) return;
@@ -5215,7 +5215,7 @@
                             body: filasInt,
                             columnStyles: Object.fromEntries(Array.from({ length: 8 }, (_, indice) => [
                                 indice,
-                                { halign: indice === 0 ? "left" : "center", cellWidth: (anchoPagina - 28) / 8 }
+                                { halign: "center", cellWidth: (anchoPagina - 28) / 8 }
                             ])),
                             didParseCell: data => {
                                 if (data.section !== "body" || data.column.index === 0) return;
@@ -5241,7 +5241,7 @@
                                 body: filasCortes,
                                 columnStyles: Object.fromEntries(Array.from({ length: 6 }, (_, indice) => [
                                     indice,
-                                    { halign: indice === 0 || indice === 1 ? "left" : "center", cellWidth: (anchoPagina - 28) / 6 }
+                                    { halign: indice === 0 ? "center" : indice === 1 ? "left" : "center", cellWidth: (anchoPagina - 28) / 6 }
                                 ])),
                                 didParseCell: data => {
                                     if (data.section === "body" && data.column.index === 0 && data.row.index === 0) {
@@ -5588,6 +5588,7 @@
                 body: filasEstadisticasCuat,
                 theme: "grid",
                 styles: { font: "helvetica", fontSize: 7.2, cellPadding: 0.8, overflow: "linebreak", halign: "center", valign: "middle", minCellHeight: 8 },
+                columnStyles: { 0: { halign: "center" } },
                 headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], fontSize: 6.5 },
                 margin: { left: 14, right: 14 },
                 tableWidth: "auto",
@@ -5609,6 +5610,7 @@
                 body: filasEstadisticasInt,
                 theme: "grid",
                 styles: { font: "helvetica", fontSize: 7.2, cellPadding: 0.8, overflow: "linebreak", halign: "center", valign: "middle", minCellHeight: 8 },
+                columnStyles: { 0: { halign: "center" } },
                 headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], fontSize: 6.5 },
                 margin: { left: 14, right: 14 },
                 tableWidth: "auto",
@@ -5627,6 +5629,7 @@
                 body: filasEstadisticasCortes,
                 theme: "grid",
                 styles: { font: "helvetica", fontSize: 7.2, cellPadding: 0.8, overflow: "linebreak", halign: "center", valign: "middle", minCellHeight: 8 },
+                columnStyles: { 0: { halign: "center" } },
                 headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], fontSize: 6.5 },
                 margin: { left: 14, right: 14 },
                 tableWidth: "auto",
