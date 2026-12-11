@@ -172,16 +172,32 @@
         }
 
 
+        :root {
+            --bs-primary: #2869b2;
+            --bs-primary-rgb: 40, 105, 178;
+            --bs-link-color: #2869b2;
+            --bs-link-hover-color: #174c89;
+            --qubit-ink: #17314f;
+            --qubit-blue: #2869b2;
+            --qubit-sky: #50ace4;
+            --qubit-line: rgba(57, 105, 157, 0.14);
+        }
+
         body {
             background: transparent;
-            font-family: Arial;
+            color: var(--qubit-ink);
+            font-family: Arial, sans-serif;
         }
 
         header {
-            background: #bfd4f3;
-            color: #6b92cc;
             padding: 15px;
+            color: var(--qubit-ink);
             text-align: center;
+            background: linear-gradient(120deg, rgba(224, 239, 255, 0.96), rgba(255, 255, 255, 0.94) 70%);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-radius: 1.25rem !important;
+            box-shadow: 0 12px 32px rgba(37, 83, 132, 0.1) !important;
+            backdrop-filter: blur(12px);
         }
 
         #particles-js {
@@ -191,7 +207,12 @@
             top: 0;
             left: 0;
             z-index: -1;
-            background: #f4f6f9;
+            pointer-events: none;
+            background-color: #f4f8fc;
+            background-image:
+                radial-gradient(ellipse at 12% 8%, rgba(80, 172, 228, 0.12), transparent 38%),
+                radial-gradient(ellipse at 92% 84%, rgba(40, 105, 178, 0.08), transparent 42%),
+                linear-gradient(145deg, #f8fbff 0%, #edf4fc 52%, #f5f8fc 100%);
         }
 
         .logo-qubit {
@@ -409,6 +430,92 @@
             font-weight: bold;
             color: #2c3892;
             margin: 0 2px;
+        }
+
+        .btn-primary {
+            --bs-btn-bg: #2869b2;
+            --bs-btn-border-color: #2869b2;
+            --bs-btn-hover-bg: #205995;
+            --bs-btn-hover-border-color: #205995;
+            --bs-btn-active-bg: #174c89;
+            --bs-btn-active-border-color: #174c89;
+        }
+
+        .btn-outline-primary {
+            --bs-btn-color: #2869b2;
+            --bs-btn-border-color: #6a9bd0;
+            --bs-btn-hover-bg: #2869b2;
+            --bs-btn-hover-border-color: #2869b2;
+            --bs-btn-active-bg: #174c89;
+            --bs-btn-active-border-color: #174c89;
+        }
+
+        .btn {
+            border-radius: 0.65rem;
+            transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+        }
+
+        .btn-primary,
+        .btn-qubit-cerrar-sesion-solid {
+            box-shadow: 0 4px 12px rgba(40, 105, 178, 0.18);
+        }
+
+        .btn-primary:hover,
+        .btn-qubit-cerrar-sesion-solid:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 7px 16px rgba(40, 105, 178, 0.23);
+        }
+
+        .card {
+            border: 1px solid var(--qubit-line);
+            border-radius: 1rem;
+            background-color: rgba(255, 255, 255, 0.94);
+            box-shadow: 0 8px 24px rgba(31, 67, 107, 0.08);
+        }
+
+        .card-header:not(.bg-primary):not(.bg-dark) {
+            color: var(--qubit-ink);
+            background: linear-gradient(110deg, #f0f6fd, #ffffff);
+            border-bottom-color: var(--qubit-line);
+        }
+
+        .nav-tabs {
+            border-bottom-color: var(--qubit-line);
+        }
+
+        .nav-tabs .nav-link {
+            color: #60758d;
+            transition: color 160ms ease, border-color 160ms ease;
+        }
+
+        .nav-tabs .nav-link.active {
+            color: var(--qubit-blue);
+            border-bottom-color: var(--qubit-sky);
+            font-weight: 600;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: rgba(40, 105, 178, 0.55);
+            box-shadow: 0 0 0 0.22rem rgba(40, 105, 178, 0.14);
+        }
+
+        #qubitTarjeta {
+            border: 1px solid rgba(255, 255, 255, 0.9) !important;
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: 0 24px 70px rgba(24, 61, 101, 0.2) !important;
+            backdrop-filter: blur(16px);
+        }
+
+        #qubitAcceso .spinner-border {
+            color: var(--qubit-blue) !important;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .btn,
+            .nav-tabs .nav-link {
+                transition: none;
+            }
         }
     </style>
 
@@ -2069,21 +2176,24 @@
     <script>
         particlesJS("particles-js", {
             "particles": {
-                "number": { "value": 60, "density": { "enable": true, "value_area": 800 } },
-                "color": { "value": "#6b92cc" },
-                "shape": { "type": "circle" },
-                "opacity": { "value": 0.5, "random": false },
-                "size": { "value": 3, "random": true },
+                "number": { "value": 22, "density": { "enable": true, "value_area": 1000 } },
+                "shape": {
+                    "type": "image",
+                    // Avoid particles.js SVG rewriting, which would corrupt the SVG's clipPath IDs.
+                    "image": { "src": "icoQubit.svg#particle", "width": 100, "height": 100 }
+                },
+                "opacity": { "value": 0.32, "random": false, "anim": { "enable": !window.matchMedia("(prefers-reduced-motion: reduce)").matches, "speed": 0.6, "opacity_min": 0.12, "sync": false } },
+                "size": { "value": 10, "random": true },
                 "line_linked": {
                     "enable": true,
-                    "distance": 150,
-                    "color": "#6b92cc",
-                    "opacity": 0.4,
+                    "distance": 170,
+                    "color": "#50ace4",
+                    "opacity": 0.35,
                     "width": 1
                 },
                 "move": {
-                    "enable": true,
-                    "speed": 1.5,
+                    "enable": !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+                    "speed": 0.8,
                     "direction": "none",
                     "random": false,
                     "straight": false,
