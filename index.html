@@ -1489,19 +1489,27 @@
                         <div id="collapseFechas" class="accordion-collapse collapse" data-bs-parent="#gestionAcordeon">
                             <div class="accordion-body">
                                 <div class="row g-2">
-                                    <div class="col-md-3">
+                                    <div class="col-md-2">
                                         <label class="form-label mb-0"><small>Inicio 1° Cuat.</small></label>
                                         <input type="date" id="c1_inicio" class="form-control form-control-sm">
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-md-2">
                                         <label class="form-label mb-0"><small>Fin 1° Cuat.</small></label>
                                         <input type="date" id="c1_fin" class="form-control form-control-sm">
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-md-2">
+                                        <label class="form-label mb-0"><small>Inicio Diagnóstico</small></label>
+                                        <input type="date" id="diagnostico_inicio" class="form-control form-control-sm">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label mb-0"><small>Fin Diagnóstico</small></label>
+                                        <input type="date" id="diagnostico_fin" class="form-control form-control-sm">
+                                    </div>
+                                    <div class="col-md-2">
                                         <label class="form-label mb-0"><small>Inicio 2° Cuat.</small></label>
                                         <input type="date" id="c2_inicio" class="form-control form-control-sm">
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-md-2">
                                         <label class="form-label mb-0"><small>Fin 2° Cuat.</small></label>
                                         <input type="date" id="c2_fin" class="form-control form-control-sm">
                                     </div>
@@ -2593,6 +2601,8 @@
             delete datos.cierreNotas;
             if (datos.fechas.receso_inicio === undefined) datos.fechas.receso_inicio = "";
             if (datos.fechas.receso_fin === undefined) datos.fechas.receso_fin = "";
+            if (datos.fechas.diagnostico_inicio === undefined) datos.fechas.diagnostico_inicio = "";
+            if (datos.fechas.diagnostico_fin === undefined) datos.fechas.diagnostico_fin = "";
             if (!datos.feriados) datos.feriados = {};
             if (!datos.planificador) datos.planificador = {};
             if (!datos.programas) datos.programas = {};
@@ -3294,7 +3304,7 @@
             let nuevoCiclo = document.getElementById("cicloEscolar").value;
             rawData.cicloActual = nuevoCiclo;
             if (!rawData.ciclos[nuevoCiclo]) {
-                rawData.ciclos[nuevoCiclo] = { cursos: {}, horarios: {}, evalsCount: { c1: 2, c2: 2 }, fechas: { c1_inicio: "", c1_fin: "", c2_inicio: "", c2_fin: "" } };
+                rawData.ciclos[nuevoCiclo] = { cursos: {}, horarios: {}, evalsCount: { c1: 2, c2: 2 }, fechas: { c1_inicio: "", c1_fin: "", diagnostico_inicio: "", diagnostico_fin: "", c2_inicio: "", c2_fin: "" } };
             }
             datos = rawData.ciclos[nuevoCiclo];
             initDatos();
@@ -3302,11 +3312,14 @@
 
             document.getElementById("c1_inicio").value = datos.fechas.c1_inicio;
             document.getElementById("c1_fin").value = datos.fechas.c1_fin;
+            document.getElementById("diagnostico_inicio").value = datos.fechas.diagnostico_inicio || "";
+            document.getElementById("diagnostico_fin").value = datos.fechas.diagnostico_fin || "";
             document.getElementById("c2_inicio").value = datos.fechas.c2_inicio;
             document.getElementById("c2_fin").value = datos.fechas.c2_fin;
             document.getElementById("receso_inicio").value = datos.fechas.receso_inicio || "";
             document.getElementById("receso_fin").value = datos.fechas.receso_fin || "";
-            bloquearFechas(!!(datos.fechas.c1_inicio || datos.fechas.c1_fin || datos.fechas.c2_inicio || datos.fechas.c2_fin));
+            bloquearFechas(!!(datos.fechas.c1_inicio || datos.fechas.c1_fin || datos.fechas.diagnostico_inicio ||
+                datos.fechas.diagnostico_fin || datos.fechas.c2_inicio || datos.fechas.c2_fin));
             bloquearReceso(!!(datos.fechas.receso_inicio || datos.fechas.receso_fin));
 
             document.getElementById("headerTitulo").innerText = "ubit - Gestión de Alumnos " + nuevoCiclo + " - Profesor en Física Augusto Rodrigo Alterats";
@@ -3322,6 +3335,8 @@
         function guardarFechas() {
             datos.fechas.c1_inicio = document.getElementById("c1_inicio").value;
             datos.fechas.c1_fin = document.getElementById("c1_fin").value;
+            datos.fechas.diagnostico_inicio = document.getElementById("diagnostico_inicio").value;
+            datos.fechas.diagnostico_fin = document.getElementById("diagnostico_fin").value;
             datos.fechas.c2_inicio = document.getElementById("c2_inicio").value;
             datos.fechas.c2_fin = document.getElementById("c2_fin").value;
             guardar();
@@ -3341,6 +3356,8 @@
         function bloquearFechas(bloquear) {
             document.getElementById("c1_inicio").disabled = bloquear;
             document.getElementById("c1_fin").disabled = bloquear;
+            document.getElementById("diagnostico_inicio").disabled = bloquear;
+            document.getElementById("diagnostico_fin").disabled = bloquear;
             document.getElementById("c2_inicio").disabled = bloquear;
             document.getElementById("c2_fin").disabled = bloquear;
 
@@ -4148,10 +4165,14 @@
             let inC1 = fechaEval && datos.fechas.c1_inicio && datos.fechas.c1_fin && fechaEval >= datos.fechas.c1_inicio && fechaEval <= datos.fechas.c1_fin;
             let inC2 = fechaEval && datos.fechas.c2_inicio && datos.fechas.c2_fin && fechaEval >= datos.fechas.c2_inicio && fechaEval <= datos.fechas.c2_fin;
             let despuesDeC2 = fechaEval && datos.fechas.c2_fin && fechaEval > datos.fechas.c2_fin;
+            let inDiagnostico = fechaEval && datos.fechas.diagnostico_inicio &&
+                datos.fechas.diagnostico_fin &&
+                fechaEval >= datos.fechas.diagnostico_inicio &&
+                fechaEval <= datos.fechas.diagnostico_fin;
 
             optgroup1.style.display = 'none';
             optgroup2.style.display = 'none';
-            if (optgroupDiagnostico) optgroupDiagnostico.style.display = '';
+            if (optgroupDiagnostico) optgroupDiagnostico.style.display = inDiagnostico ? '' : 'none';
             if (optgroupFinal) optgroupFinal.style.display = 'none';
 
             if (inC1 && !inC2) {
@@ -8104,12 +8125,15 @@ ${celdaDinamicaHTML}
 
         document.getElementById("c1_inicio").value = datos.fechas.c1_inicio;
         document.getElementById("c1_fin").value = datos.fechas.c1_fin;
+        document.getElementById("diagnostico_inicio").value = datos.fechas.diagnostico_inicio || "";
+        document.getElementById("diagnostico_fin").value = datos.fechas.diagnostico_fin || "";
         document.getElementById("c2_inicio").value = datos.fechas.c2_inicio;
         document.getElementById("c2_fin").value = datos.fechas.c2_fin;
         document.getElementById("receso_inicio").value = datos.fechas.receso_inicio || "";
         document.getElementById("receso_fin").value = datos.fechas.receso_fin || "";
 
-        if (datos.fechas.c1_inicio || datos.fechas.c1_fin || datos.fechas.c2_inicio || datos.fechas.c2_fin) {
+        if (datos.fechas.c1_inicio || datos.fechas.c1_fin || datos.fechas.diagnostico_inicio ||
+            datos.fechas.diagnostico_fin || datos.fechas.c2_inicio || datos.fechas.c2_fin) {
             bloquearFechas(true);
         }
         bloquearReceso(!!(datos.fechas.receso_inicio || datos.fechas.receso_fin));
