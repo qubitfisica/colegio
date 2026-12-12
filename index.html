@@ -4162,9 +4162,21 @@
 
             if (!optgroup1 || !optgroup2) return;
 
+            let mesEvaluacion = fechaEval ? Number(fechaEval.slice(5, 7)) : 0;
+            let esFechaExamenFinal = mesEvaluacion === 12 || mesEvaluacion === 2 || mesEvaluacion === 3;
+            let opcionDiciembre = optgroupFinal?.querySelector('option[value="dic"]');
+            let opcionFebreroMarzo = optgroupFinal?.querySelector('option[value="feb"]');
+            if (opcionDiciembre) opcionDiciembre.hidden = mesEvaluacion !== 12;
+            if (opcionFebreroMarzo) opcionFebreroMarzo.hidden = mesEvaluacion !== 2 && mesEvaluacion !== 3;
+
+            let tieneRangosCuatrimestres = datos.fechas.c1_inicio && datos.fechas.c1_fin &&
+                datos.fechas.c2_inicio && datos.fechas.c2_fin;
             let inC1 = fechaEval && datos.fechas.c1_inicio && datos.fechas.c1_fin && fechaEval >= datos.fechas.c1_inicio && fechaEval <= datos.fechas.c1_fin;
             let inC2 = fechaEval && datos.fechas.c2_inicio && datos.fechas.c2_fin && fechaEval >= datos.fechas.c2_inicio && fechaEval <= datos.fechas.c2_fin;
             let despuesDeC2 = fechaEval && datos.fechas.c2_fin && fechaEval > datos.fechas.c2_fin;
+            let inicioClases = [datos.fechas.diagnostico_inicio, datos.fechas.c1_inicio].filter(Boolean).sort()[0];
+            let desdeInicioClases = fechaEval && inicioClases && datos.fechas.c1_fin &&
+                fechaEval >= inicioClases && fechaEval <= datos.fechas.c1_fin;
             let inDiagnostico = fechaEval && datos.fechas.diagnostico_inicio &&
                 datos.fechas.diagnostico_fin &&
                 fechaEval >= datos.fechas.diagnostico_inicio &&
@@ -4172,24 +4184,24 @@
 
             optgroup1.style.display = 'none';
             optgroup2.style.display = 'none';
-            if (optgroupDiagnostico) optgroupDiagnostico.style.display = inDiagnostico ? '' : 'none';
-            if (optgroupFinal) optgroupFinal.style.display = 'none';
+            if (optgroupDiagnostico) optgroupDiagnostico.style.display = (inDiagnostico || desdeInicioClases) ? '' : 'none';
+            if (optgroupFinal) optgroupFinal.style.display = esFechaExamenFinal ? '' : 'none';
 
-            if (inC1 && !inC2) {
+            if ((inC1 || desdeInicioClases) && !inC2) {
                 optgroup1.style.display = '';
-            } else if (inC2 && !inC1) {
+            } else if (inC2 && !(inC1 || desdeInicioClases)) {
                 optgroup2.style.display = '';
-                if (optgroupFinal) optgroupFinal.style.display = '';
-            } else if (despuesDeC2) {
-                if (optgroupFinal) optgroupFinal.style.display = '';
-            } else {
+            } else if ((inC1 || desdeInicioClases) && inC2) {
                 optgroup1.style.display = '';
                 optgroup2.style.display = '';
-                if (optgroupFinal) optgroupFinal.style.display = '';
+            } else if (!inDiagnostico && !(fechaEval && tieneRangosCuatrimestres) && !despuesDeC2) {
+                optgroup1.style.display = '';
+                optgroup2.style.display = '';
             }
 
             let selectedOption = select.options[select.selectedIndex];
-            if (selectedOption && selectedOption.parentElement && selectedOption.parentElement.style.display === 'none') {
+            if (selectedOption && (selectedOption.hidden ||
+                (selectedOption.parentElement && selectedOption.parentElement.style.display === 'none'))) {
                 select.value = "";
             }
         }
