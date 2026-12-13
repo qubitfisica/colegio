@@ -127,6 +127,22 @@
             flex: 0 0 auto;
         }
 
+        #diagnosticoTabla .numero-orden-diagnostico {
+            cursor: default;
+        }
+
+        #diagnosticoTabla select,
+        #diagnosticoTabla input {
+            text-align: center;
+        }
+
+        #diagnosticoTabla .tabla-diagnostico thead th {
+            --bs-table-bg: #eaf2f8;
+            color: var(--qubit-ink);
+            vertical-align: middle;
+        }
+
+
         #tabla tr.alumno-seleccionado>td {
             border-top: 2px solid #0dcaf0;
             border-bottom: 2px solid #0dcaf0;
@@ -710,6 +726,12 @@
                                 title="Consultar y registrar asistencias y evaluaciones.">📋 Planilla</button>
                         </li>
                         <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold fs-6 text-start text-lg-center" id="diagnostico-tab"
+                                data-bs-toggle="tab" data-bs-target="#diagnostico-pane" type="button" role="tab"
+                                aria-controls="diagnostico-pane" aria-selected="false"
+                                title="Cargar y consultar los resultados de la evaluación diagnóstica.">🧪 Diagnóstico</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
                             <button class="nav-link fw-bold fs-6 text-start text-lg-center" id="gestion-tab"
                                 data-bs-toggle="tab" data-bs-target="#gestion-pane" type="button" role="tab"
                                 aria-controls="gestion-pane" aria-selected="false"
@@ -1244,6 +1266,64 @@
 
                             </div>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="diagnostico-pane" role="tabpanel" aria-labelledby="diagnostico-tab"
+                tabindex="0">
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h2 class="h5 mb-1">Carga de resultados de la evaluación diagnóstica</h2>
+                        <div class="small text-secondary">Los datos se guardan por alumno, curso e instrumento en el ciclo escolar seleccionado.</div>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info py-2">
+                            <strong>Códigos:</strong> R = correcta (100 %), PC = parcialmente correcta (50 %),
+                            I/SR = 0 %, NE = no evaluado (se excluye del cálculo). La ausencia se registra como AUS
+                            y no se califica. Deje vacío lo que aún esté pendiente.
+                            <div class="small mt-1">En la columna Errores, pulse “Cargar errores” y elija un código por apartado:
+                                C conceptual, A algebraico, N numérico, U metrológico, G gráfico/vectorial,
+                                P procedimental, T transferencia o L lectura.</div>
+                        </div>
+                        <div class="row g-3 align-items-end mb-3">
+                            <div class="col-12 col-lg-4">
+                                <label for="diagnosticoInstrumento" class="form-label fw-bold">Instrumento</label>
+                                <select id="diagnosticoInstrumento" class="form-select" onchange="renderDiagnostico()">
+                                    <option value="">Seleccione el instrumento...</option>
+                                    <option value="A">A - 4.º Informática / Física</option>
+                                    <option value="B">B - 5.º / Física</option>
+                                    <option value="C">C - 6.º Ciencias Naturales / Física y Astronomía</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-lg-5">
+                                <div id="diagnosticoEstadoCarga" class="small text-secondary" role="status" aria-live="polite">
+                                    Seleccione un curso y un instrumento para comenzar.
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-3">
+                                <button type="button" class="btn btn-outline-primary w-100" onclick="descargarGraficoDiagnosticoPDF()">
+                                    📄 Descargar gráficos PDF
+                                </button>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3" id="diagnosticoResumen">
+                            <div class="col-6 col-lg-3"><div class="border rounded p-2 h-100"><small class="text-secondary">Estudiantes</small><div class="fw-bold" id="diagTotalAlumnos">—</div></div></div>
+                            <div class="col-6 col-lg-3"><div class="border rounded p-2 h-100"><small class="text-secondary">Presentes</small><div class="fw-bold" id="diagPresentes">—</div></div></div>
+                            <div class="col-6 col-lg-3"><div class="border rounded p-2 h-100"><small class="text-secondary">Ausentes</small><div class="fw-bold" id="diagAusentes">—</div></div></div>
+                            <div class="col-6 col-lg-3"><div class="border rounded p-2 h-100"><small class="text-secondary">Cargas completas</small><div class="fw-bold" id="diagCompletos">—</div></div></div>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="diagnosticoControlesColumnas">
+                            <span class="small fw-bold">Mostrar u ocultar columnas:</span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-diagnostico-toggle-columna="estado" aria-expanded="false" aria-controls="diagnosticoTabla">▶ Estado</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-diagnostico-toggle-dimension="Matemática" aria-expanded="false" aria-controls="diagnosticoTabla">▶ Matemática</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-diagnostico-toggle-dimension="Conocimientos físicos" aria-expanded="false" aria-controls="diagnosticoTabla">▶ Conocimientos físicos</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-diagnostico-toggle-dimension="Medición y datos" aria-expanded="false" aria-controls="diagnosticoTabla">▶ Medición y datos</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-diagnostico-toggle-columna="errores" aria-expanded="false" aria-controls="diagnosticoTabla">▶ Errores</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-diagnostico-toggle-columna="observaciones" aria-expanded="false" aria-controls="diagnosticoTabla">▶ Observaciones</button>
+                        </div>
+                        <div id="diagnosticoTabla" class="table-responsive"></div>
+                        <div id="diagnosticoGraficoCurso" class="mt-3"></div>
                     </div>
                 </div>
             </div>
@@ -1950,6 +2030,22 @@
                             title="Descargar el informe de este estudiante en PDF.">📄 Descargar PDF</button>
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
                             title="Cerrar esta ventana.">Cerrar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="modalDiagnosticoErrores" tabindex="-1" aria-labelledby="modalDiagnosticoErroresLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalDiagnosticoErroresLabel">Errores por apartado</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body" id="modalDiagnosticoErroresBody"></div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary" onclick="guardarErroresDiagnosticoDesdeModal()">Guardar errores</button>
                     </div>
                 </div>
             </div>
@@ -3324,6 +3420,7 @@
 
             document.getElementById("headerTitulo").innerText = "ubit - Gestión de Alumnos " + nuevoCiclo + " - Profesor en Física Augusto Rodrigo Alterats";
             actualizarCursos();
+            renderDiagnostico();
             renderInstancias();
             renderFeriados();
             renderPlanificador();
@@ -3893,11 +3990,6 @@
             let actualVal = select.value;
             select.innerHTML = '<option value="">Seleccione...</option>';
 
-            let optDiagnostico = document.createElement("optgroup");
-            optDiagnostico.label = "Diagnóstico";
-            optDiagnostico.innerHTML += `<option value="diag">Evaluación diagnóstica</option>`;
-            select.appendChild(optDiagnostico);
-
             let opt1 = document.createElement("optgroup");
             opt1.label = "1° Cuatrimestre";
             for (let i = 1; i <= datos.evalsCount.c1; i++) {
@@ -3981,7 +4073,6 @@
 
         function obtenerPeriodoCierreNota(clave) {
             const valor = String(clave);
-            if (valor === "diag") return "";
             if (valor === "1" || valor === "nota1" || valor === "comp1" ||
                 valor === "nota_comp1" || valor.startsWith("1_")) return "c1";
             if (valor === "2" || valor === "nota2" || valor === "comp2" ||
@@ -4007,6 +4098,893 @@
             }
         }
 
+        const DIAGNOSTICO_CODIGOS_RESPUESTA = ["R", "PC", "I", "SR", "NE"];
+        const DIAGNOSTICO_DIMENSIONES = ["Matemática", "Conocimientos físicos", "Medición y datos"];
+        const DIAGNOSTICO_TIPOS_ERROR = [
+            ["C", "Conceptual"], ["A", "Algebraico"], ["N", "Numérico"], ["U", "Metrológico"],
+            ["G", "Gráfico/vectorial"], ["P", "Procedimental"], ["T", "Transferencia"], ["L", "Lectura"]
+        ];
+        const DIAGNOSTICO_DIMENSIONES_PLEGADAS = new Set(DIAGNOSTICO_DIMENSIONES);
+        const DIAGNOSTICO_COLUMNAS_AUXILIARES_PLEGADAS = new Set(["estado", "errores", "observaciones"]);
+        const DIAGNOSTICO_INSTRUMENTOS = {
+            A: { items: [
+                ["A1.a", "Operaciones combinadas", 5, "Matemática"], ["A1.b", "Fracciones", 5, "Matemática"],
+                ["A1.c", "Notación científica", 5, "Matemática"], ["A2.a", "Ecuación lineal", 8, "Matemática"],
+                ["A2.b", "Despeje", 7, "Matemática"], ["A3.a", "Proporcionalidad directa", 5, "Matemática"],
+                ["A3.b", "Función lineal", 10, "Matemática"], ["A4.a", "Área", 7, "Matemática"],
+                ["A4.b", "Teorema de Pitágoras", 8, "Matemática"], ["A5.a", "Fuerzas y resultante", 10, "Conocimientos físicos"],
+                ["A5.b", "Primera ley de Newton", 5, "Conocimientos físicos"], ["A6.a", "Energía y conservación", 5, "Conocimientos físicos"],
+                ["A6.b", "Presión", 5, "Conocimientos físicos"], ["A7.a", "Conversión de unidades", 5, "Medición y datos"],
+                ["A7.b", "Media", 5, "Medición y datos"], ["A7.c", "Función posición-tiempo", 5, "Medición y datos"]
+            ] },
+            B: { items: [
+                ["B1.a", "Fracciones", 8, "Matemática"], ["B1.b", "Notación científica", 7, "Matemática"],
+                ["B2.a", "Ecuación cuadrática", 8, "Matemática"], ["B2.b", "Despeje cuadrático", 7, "Matemática"],
+                ["B3.a", "Función lineal", 5, "Matemática"], ["B3.b", "Función cuadrática", 5, "Matemática"],
+                ["B4.a", "Teorema de Pitágoras", 5, "Matemática"], ["B4.b", "Razones trigonométricas", 10, "Matemática"],
+                ["B5.a", "Fuerzas y resultante", 8, "Conocimientos físicos"], ["B5.b", "Acción y reacción", 7, "Conocimientos físicos"],
+                ["B6.a", "Energía y conservación", 5, "Conocimientos físicos"], ["B6.b", "Presión", 5, "Conocimientos físicos"],
+                ["B6.c", "Ley de Ohm", 5, "Conocimientos físicos"], ["B7.a", "Conversión de unidades", 5, "Medición y datos"],
+                ["B7.b", "Media", 5, "Medición y datos"], ["B7.c", "Función posición-tiempo", 5, "Medición y datos"]
+            ] },
+            C: { items: [
+                ["C1.a", "Fracciones", 5, "Matemática"], ["C1.b", "Notación científica", 5, "Matemática"],
+                ["C2.a", "Despeje cuadrático", 7, "Matemática"], ["C2.b", "Ecuación cuadrática", 8, "Matemática"],
+                ["C3.a", "Función racional", 5, "Matemática"], ["C3.b", "Proyecciones trigonométricas", 5, "Matemática"],
+                ["C4.a", "Segunda ley de Newton", 7, "Conocimientos físicos"], ["C4.b", "MRUV", 7, "Conocimientos físicos"],
+                ["C4.c", "Energía cinética", 6, "Conocimientos físicos"], ["C5.a", "Circuito serie y ley de Ohm", 10, "Conocimientos físicos"],
+                ["C5.b", "Corriente y campo magnético", 5, "Conocimientos físicos"], ["C6.a", "Gravitación y aceleración centrípeta", 5, "Conocimientos físicos"],
+                ["C6.b", "Velocidad de onda", 5, "Conocimientos físicos"], ["C6.c", "Ondas mecánicas y electromagnéticas", 5, "Conocimientos físicos"],
+                ["C7.a", "Conversión de unidades", 5, "Medición y datos"], ["C7.b", "Media", 5, "Medición y datos"],
+                ["C7.c", "Gráfico posición-tiempo", 5, "Medición y datos"]
+            ] }
+        };
+
+        function escaparHtmlDiagnostico(valor) {
+            return String(valor ?? "").replace(/[&<>"']/g, caracter => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+            })[caracter]);
+        }
+
+        function descomponerErroresDiagnosticos(texto, items) {
+            const clavesValidas = new Map(items.map(item => [item[0].toLowerCase(), item[0]]));
+            const erroresPorApartado = {};
+            const detallesSinClasificar = [];
+            for (const fragmento of String(texto || "").split(/[;\n]+/)) {
+                const parte = fragmento.trim();
+                if (!parte) continue;
+                const coincidencia = parte.match(/^([A-C]\d+\.[a-z])\s*:\s*([CANUGPTL])$/i);
+                const clave = coincidencia && clavesValidas.get(coincidencia[1].toLowerCase());
+                const codigo = coincidencia?.[2].toUpperCase();
+                if (clave && DIAGNOSTICO_TIPOS_ERROR.some(tipo => tipo[0] === codigo)) {
+                    if (erroresPorApartado[clave] && erroresPorApartado[clave] !== codigo) {
+                        detallesSinClasificar.push(`Código adicional previo para ${clave}: ${codigo}`);
+                    } else {
+                        erroresPorApartado[clave] = codigo;
+                    }
+                } else {
+                    detallesSinClasificar.push(parte);
+                }
+            }
+            return { erroresPorApartado, detallesSinClasificar: detallesSinClasificar.join("; ") };
+        }
+
+        function serializarErroresDiagnosticos(items, erroresPorApartado, detallesSinClasificar) {
+            const errores = items
+                .filter(item => DIAGNOSTICO_TIPOS_ERROR.some(tipo => tipo[0] === erroresPorApartado[item[0]]))
+                .map(item => `${item[0]}: ${erroresPorApartado[item[0]]}`);
+            const detalles = String(detallesSinClasificar || "").trim();
+            if (detalles) errores.push(detalles);
+            return errores.join("; ");
+        }
+
+        function formatearNombreDiagnostico(nombre, indice) {
+            const texto = String(nombre || `Estudiante ${indice + 1}`).trim();
+            if (!texto.includes(",")) {
+                return `<span class="otros-nombres-planilla">${escaparHtmlDiagnostico(texto.toUpperCase())}</span>`;
+            }
+            const partes = texto.split(",");
+            const apellido = escaparHtmlDiagnostico(partes[0].trim().toUpperCase());
+            const nombres = partes.slice(1).join(",").trim().toUpperCase();
+            const corte = nombres.search(/\s/);
+            const primerNombre = corte < 0 ? nombres : nombres.slice(0, corte);
+            const otrosNombres = corte < 0 ? "" : nombres.slice(corte).trim();
+            return `<strong class="apellido-alumno-planilla">${apellido}</strong><span class="separador-apellido-planilla">,</span><span class="primer-nombre-planilla">${escaparHtmlDiagnostico(primerNombre)}</span>${otrosNombres ? `<span class="otros-nombres-planilla">${escaparHtmlDiagnostico(otrosNombres)}</span>` : ""}`;
+        }
+
+        function obtenerPuntajeRespuestaDiagnostica(codigo, maximo) {
+            if (codigo === "R") return maximo;
+            if (codigo === "PC") return maximo / 2;
+            if (codigo === "I" || codigo === "SR") return 0;
+            return null;
+        }
+
+        function calcularResultadoDiagnostico(instrumento, registro) {
+            const items = DIAGNOSTICO_INSTRUMENTOS[instrumento]?.items || [];
+            const respuestas = registro?.respuestas || {};
+            const cantidadCompleta = items.filter(item =>
+                DIAGNOSTICO_CODIGOS_RESPUESTA.includes(respuestas[item[0].replace(".", "")])
+            ).length;
+            const cantidadEvaluada = items.filter(item =>
+                ["R", "PC", "I", "SR"].includes(respuestas[item[0].replace(".", "")])
+            ).length;
+            const resultado = {
+                cobertura: items.length ? cantidadEvaluada / items.length : 0,
+                completo: cantidadCompleta === items.length,
+                dimensiones: {},
+                puntos: 0,
+                maximo: 0,
+                porcentaje: null,
+                nivel: ""
+            };
+            if (registro?.estado !== "PRES" || !resultado.completo || !items.length) return resultado;
+
+            for (const dimension of DIAGNOSTICO_DIMENSIONES) {
+                let puntos = 0, maximo = 0;
+                for (const item of items) {
+                    if (item[3] !== dimension) continue;
+                    const codigo = respuestas[item[0].replace(".", "")];
+                    if (codigo === "NE") continue;
+                    puntos += obtenerPuntajeRespuestaDiagnostica(codigo, item[2]);
+                    maximo += item[2];
+                }
+                resultado.dimensiones[dimension] = maximo ? puntos / maximo * 100 : null;
+            }
+            for (const item of items) {
+                const codigo = respuestas[item[0].replace(".", "")];
+                if (codigo === "NE") continue;
+                resultado.puntos += obtenerPuntajeRespuestaDiagnostica(codigo, item[2]);
+                resultado.maximo += item[2];
+            }
+            if (resultado.maximo) {
+                resultado.porcentaje = resultado.puntos / resultado.maximo * 100;
+                resultado.nivel = resultado.porcentaje >= 80 ? "Logrado"
+                    : resultado.porcentaje >= 60 ? "Parcialmente logrado"
+                        : resultado.porcentaje >= 40 ? "En proceso" : "No logrado";
+            }
+            return resultado;
+        }
+
+        function formatearPorcentajeDiagnostico(valor) {
+            return Number.isFinite(valor)
+                ? `${valor.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
+                : "—";
+        }
+
+        function calcularFrecuenciaErroresDiagnosticos(instrumento, registro) {
+            const items = DIAGNOSTICO_INSTRUMENTOS[instrumento]?.items || [];
+            const respuestas = registro?.respuestas || {};
+            const evaluados = items.filter(item =>
+                ["R", "PC", "I", "SR"].includes(respuestas[item[0].replace(".", "")])
+            ).length;
+            const { erroresPorApartado, detallesSinClasificar } =
+                descomponerErroresDiagnosticos(registro?.errores, items);
+            const conteos = Object.fromEntries(DIAGNOSTICO_TIPOS_ERROR.map(([codigo]) => [codigo, 0]));
+            let erroresSinEvaluacion = 0;
+            for (const item of items) {
+                const codigo = erroresPorApartado[item[0]];
+                if (!codigo) continue;
+                if (["R", "PC", "I", "SR"].includes(respuestas[item[0].replace(".", "")])) {
+                    conteos[codigo]++;
+                } else {
+                    erroresSinEvaluacion++;
+                }
+            }
+
+            const porTipo = DIAGNOSTICO_TIPOS_ERROR
+                .filter(([codigo]) => conteos[codigo] > 0)
+                .map(([codigo, descripcion]) => ({
+                    codigo,
+                    descripcion,
+                    cantidad: conteos[codigo],
+                    porcentaje: evaluados ? conteos[codigo] / evaluados * 100 : null
+                }));
+            const maximoErrores = Math.max(0, ...porTipo.map(tipo => tipo.cantidad));
+            const tiposPrincipales = evaluados
+                ? porTipo.filter(tipo => tipo.cantidad === maximoErrores)
+                : [];
+            return {
+                evaluados,
+                erroresPorApartado,
+                detallesSinClasificar,
+                erroresSinEvaluacion,
+                porTipo,
+                maximoErrores,
+                tiposPrincipales
+            };
+        }
+
+        function crearResumenErroresDiagnosticos(instrumento, registro) {
+            const resumen = calcularFrecuenciaErroresDiagnosticos(instrumento, registro);
+            const lineas = [];
+            if (resumen.tiposPrincipales.length) {
+                const tiposPrincipales = resumen.tiposPrincipales
+                    .map(tipo => escaparHtmlDiagnostico(tipo.descripcion));
+                const porcentajePrincipal = formatearPorcentajeDiagnostico(
+                    resumen.maximoErrores / resumen.evaluados * 100
+                );
+                const etiqueta = tiposPrincipales.length > 1 ? "Tipos de error más frecuentes" : "Tipo de error más frecuente";
+                lineas.push(`<div class="small mt-1"><strong>${etiqueta}:</strong> ${tiposPrincipales.join(", ")} (${porcentajePrincipal})</div>`);
+            }
+            if (resumen.erroresSinEvaluacion) {
+                lineas.push(`<div class="small mt-1 text-secondary">${resumen.erroresSinEvaluacion} ${resumen.erroresSinEvaluacion === 1 ? "error corresponde a un apartado sin evaluar" : "errores corresponden a apartados sin evaluar"}; no se incluyen en los porcentajes.</div>`);
+            }
+            if (resumen.detallesSinClasificar) {
+                lineas.push(`<div class="small mt-1"><strong>Otros detalles:</strong> ${escaparHtmlDiagnostico(resumen.detallesSinClasificar)}</div>`);
+            }
+            return lineas.join("");
+        }
+
+        function crearResumenDiagnosticoInforme(alumno) {
+            const registros = alumno?.diagnosticos && typeof alumno.diagnosticos === "object"
+                ? alumno.diagnosticos : {};
+            const instrumentos = ["A", "B", "C"].filter(instrumento =>
+                registros[instrumento] && typeof registros[instrumento] === "object"
+            );
+            if (!instrumentos.length) {
+                return '<p class="text-muted fst-italic mb-0">Sin resultados cargados desde la pestaña Diagnóstico.</p>';
+            }
+
+            return instrumentos.map(instrumento => {
+                const registro = registros[instrumento];
+                const items = DIAGNOSTICO_INSTRUMENTOS[instrumento].items;
+                const resultado = calcularResultadoDiagnostico(instrumento, registro);
+                const respuestas = registro.respuestas || {};
+                const cargados = items.filter(item =>
+                    DIAGNOSTICO_CODIGOS_RESPUESTA.includes(respuestas[item[0].replace(".", "")])
+                ).length;
+                let resultadoTexto = "Carga pendiente";
+                if (registro.estado === "AUS") {
+                    resultadoTexto = "Ausente · sin puntaje";
+                } else if (registro.estado === "PRES" && resultado.completo) {
+                    resultadoTexto = resultado.porcentaje === null
+                        ? "Sin puntaje evaluable"
+                        : `Puntaje: ${resultado.puntos.toLocaleString("es-AR", { maximumFractionDigits: 1 })}/${resultado.maximo.toLocaleString("es-AR", { maximumFractionDigits: 1 })} · ${formatearPorcentajeDiagnostico(resultado.porcentaje)} · ${resultado.nivel}`;
+                } else if (registro.estado === "PRES") {
+                    resultadoTexto = `Carga parcial · ${cargados}/${items.length} apartados con registro`;
+                }
+
+                const dimensiones = resultado.completo && registro.estado === "PRES"
+                    ? `<div class="small text-secondary mt-1">${DIAGNOSTICO_DIMENSIONES.map(dimension =>
+                        `${escaparHtmlDiagnostico(dimension)}: ${formatearPorcentajeDiagnostico(resultado.dimensiones[dimension])}`
+                    ).join(" · ")}</div>`
+                    : "";
+                const errores = crearResumenErroresDiagnosticos(instrumento, registro);
+                const observaciones = String(registro.observaciones || "").trim()
+                    ? `<div class="small mt-1"><strong>Observaciones:</strong> ${escaparHtmlDiagnostico(registro.observaciones)}</div>`
+                    : "";
+                return `<div class="border rounded p-2 mb-2">
+                    <div class="fw-bold">Instrumento ${instrumento} · ${registro.estado === "PRES" ? "Presente" : registro.estado === "AUS" ? "Ausente" : "Pendiente"}</div>
+                    <div>${escaparHtmlDiagnostico(resultadoTexto)}</div>
+                    ${dimensiones}${errores}${observaciones}
+                </div>`;
+            }).join("");
+        }
+
+        function obtenerDatosGraficoDiagnosticoCurso(instrumento, alumnos) {
+            const resultados = alumnos.map(alumno => {
+                const registro = alumno.diagnosticos?.[instrumento] || {};
+                return calcularResultadoDiagnostico(instrumento, registro);
+            });
+            const promedios = DIAGNOSTICO_DIMENSIONES.map(dimension => {
+                const valores = resultados
+                    .map(resultado => resultado.dimensiones[dimension])
+                    .filter(Number.isFinite);
+                return {
+                    nombre: dimension,
+                    cantidad: valores.length,
+                    porcentaje: valores.length ? valores.reduce((total, valor) => total + valor, 0) / valores.length : null
+                };
+            });
+            const resultadosConPuntaje = resultados.filter(resultado => Number.isFinite(resultado.porcentaje));
+            const niveles = ["Logrado", "Parcialmente logrado", "En proceso", "No logrado"].map(nombre => ({
+                nombre,
+                cantidad: resultadosConPuntaje.filter(resultado => resultado.nivel === nombre).length
+            }));
+            const frecuenciasErrores = Object.fromEntries(DIAGNOSTICO_TIPOS_ERROR.map(([codigo]) => [codigo, 0]));
+            let totalErroresEvaluados = 0;
+            let erroresSinEvaluacion = 0;
+            for (const alumno of alumnos) {
+                const registro = alumno.diagnosticos?.[instrumento] || {};
+                if (registro.estado !== "PRES") continue;
+                const resumenErrores = calcularFrecuenciaErroresDiagnosticos(instrumento, registro);
+                erroresSinEvaluacion += resumenErrores.erroresSinEvaluacion;
+                for (const tipo of resumenErrores.porTipo) {
+                    frecuenciasErrores[tipo.codigo] += tipo.cantidad;
+                    totalErroresEvaluados += tipo.cantidad;
+                }
+            }
+            return {
+                promedios,
+                totalConPuntaje: resultadosConPuntaje.length,
+                niveles,
+                frecuenciasErrores,
+                totalErroresEvaluados,
+                erroresSinEvaluacion
+            };
+        }
+
+        function renderGraficoDiagnosticoCurso(curso, instrumento, alumnos) {
+            const contenedor = document.getElementById("diagnosticoGraficoCurso");
+            if (!contenedor) return;
+            if (!curso || !instrumento || !DIAGNOSTICO_INSTRUMENTOS[instrumento]) {
+                contenedor.innerHTML = '<div class="alert alert-secondary mb-0">Seleccione un curso y un instrumento para ver el gráfico.</div>';
+                return;
+            }
+            if (!alumnos.length) {
+                contenedor.innerHTML = '<div class="alert alert-warning mb-0">No hay estudiantes cargados para graficar.</div>';
+                return;
+            }
+
+            const resumenCurso = obtenerDatosGraficoDiagnosticoCurso(instrumento, alumnos);
+            const {
+                promedios,
+                totalConPuntaje,
+                niveles,
+                frecuenciasErrores,
+                totalErroresEvaluados,
+                erroresSinEvaluacion
+            } = resumenCurso;
+
+            const crearBarra = (nombre, porcentaje, detalle, color = "linear-gradient(90deg, #1d4ed8, #38bdf8)") => {
+                const ancho = Number.isFinite(porcentaje) ? Math.min(100, Math.max(0, porcentaje)) : 0;
+                return `<div class="mb-3">
+                    <div class="d-flex justify-content-between gap-2 mb-1">
+                        <span>${escaparHtmlDiagnostico(nombre)}</span>
+                        <strong>${Number.isFinite(porcentaje) ? formatearPorcentajeDiagnostico(porcentaje) : "—"}</strong>
+                    </div>
+                    <div class="progress" role="progressbar" aria-label="${escaparHtmlDiagnostico(nombre)}" aria-valuenow="${ancho}" aria-valuemin="0" aria-valuemax="100" style="height:.8rem">
+                        <div class="progress-bar" style="width:${ancho}%; background:${color}"></div>
+                    </div>
+                    <div class="small text-secondary mt-1">${detalle}</div>
+                </div>`;
+            };
+            const coloresDimensiones = [
+                "linear-gradient(90deg, #1d4ed8, #38bdf8)",
+                "linear-gradient(90deg, #0f766e, #34d399)",
+                "linear-gradient(90deg, #7e22ce, #c084fc)"
+            ];
+            const barrasDimensiones = promedios.map((dato, indice) =>
+                crearBarra(
+                    dato.nombre,
+                    dato.porcentaje,
+                    `${dato.cantidad} ${dato.cantidad === 1 ? "estudiante" : "estudiantes"} con evaluación completa`,
+                    coloresDimensiones[indice]
+                )
+            ).join("");
+            const barrasNiveles = niveles.filter(dato => dato.cantidad > 0).map(dato => {
+                const porcentaje = totalConPuntaje
+                    ? dato.cantidad / totalConPuntaje * 100
+                    : null;
+                return crearBarra(
+                    dato.nombre,
+                    porcentaje,
+                    `${dato.cantidad}/${totalConPuntaje} estudiantes con puntaje`,
+                    dato.nombre === "Logrado" ? "linear-gradient(90deg, #15803d, #86efac)"
+                        : dato.nombre === "Parcialmente logrado" ? "linear-gradient(90deg, #1d4ed8, #60a5fa)"
+                            : dato.nombre === "En proceso" ? "linear-gradient(90deg, #b45309, #fcd34d)"
+                                : "linear-gradient(90deg, #b91c1c, #fda4af)"
+                );
+            }).join("");
+            const coloresErrores = {
+                C: "linear-gradient(90deg, #b91c1c, #fb7185)",
+                A: "linear-gradient(90deg, #c2410c, #fbbf24)",
+                N: "linear-gradient(90deg, #1d4ed8, #38bdf8)",
+                U: "linear-gradient(90deg, #0f766e, #2dd4bf)",
+                G: "linear-gradient(90deg, #6b21a8, #c084fc)",
+                P: "linear-gradient(90deg, #15803d, #86efac)",
+                T: "linear-gradient(90deg, #a21caf, #e879f9)",
+                L: "linear-gradient(90deg, #475569, #94a3b8)"
+            };
+            const barrasFrecuenciaErrores = DIAGNOSTICO_TIPOS_ERROR
+                .filter(([codigo]) => frecuenciasErrores[codigo] > 0)
+                .map(([codigo, descripcion]) => {
+                    const cantidad = frecuenciasErrores[codigo];
+                    const porcentaje = totalErroresEvaluados
+                        ? cantidad / totalErroresEvaluados * 100
+                        : 0;
+                    return crearBarra(
+                        descripcion,
+                        porcentaje,
+                        `${cantidad}/${totalErroresEvaluados} errores categorizados`,
+                        coloresErrores[codigo]
+                    );
+                });
+
+            contenedor.innerHTML = `<section class="card">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+                    <strong>Gráfico del curso</strong>
+                    <span class="small text-secondary">${escaparHtmlDiagnostico(curso)} · Instrumento ${escaparHtmlDiagnostico(instrumento)}</span>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-column gap-4">
+                        <section class="border rounded-3 p-3">
+                            <h3 class="h6">Promedio por dimensión</h3>
+                            ${promedios.some(dato => dato.cantidad) ? barrasDimensiones : '<p class="small text-secondary mb-0">Aún no hay evaluaciones completas para calcular los promedios.</p>'}
+                        </section>
+                        <section class="border rounded-3 p-3">
+                            <h3 class="h6">Distribución por nivel</h3>
+                            ${totalConPuntaje ? barrasNiveles : '<p class="small text-secondary mb-0">Aún no hay evaluaciones completas con puntaje.</p>'}
+                        </section>
+                        <section class="border rounded-3 p-3">
+                            <h3 class="h6">Frecuencia de tipo de error</h3>
+                            ${totalErroresEvaluados
+                                ? barrasFrecuenciaErrores.join("")
+                                : '<p class="small text-secondary mb-0">Aún no hay errores registrados en apartados evaluados.</p>'}
+                            ${erroresSinEvaluacion ? `<p class="small text-secondary mb-0 mt-2">${erroresSinEvaluacion} ${erroresSinEvaluacion === 1 ? "error corresponde a un apartado sin evaluar y no se incluye" : "errores corresponden a apartados sin evaluar y no se incluyen"} en la frecuencia.</p>` : ""}
+                            <p class="small text-secondary mb-0 mt-2">El porcentaje indica la proporción de cada tipo sobre el total de errores categorizados en apartados evaluados.</p>
+                        </section>
+                    </div>
+                </div>
+            </section>`;
+        }
+
+        async function descargarGraficoDiagnosticoPDF() {
+            const curso = document.getElementById("curso")?.value || "";
+            const instrumento = document.getElementById("diagnosticoInstrumento")?.value || "";
+            if (!curso || !DIAGNOSTICO_INSTRUMENTOS[instrumento]) {
+                mostrarMensaje("Atención", "Seleccione un curso y un instrumento antes de descargar el PDF.");
+                return;
+            }
+            if (!window.jspdf?.jsPDF) {
+                mostrarMensaje("PDF no disponible", "No se pudo cargar el generador de PDF. Verifique la conexión a Internet.");
+                return;
+            }
+            const alumnos = datos.cursos?.[curso] || [];
+            if (!alumnos.length) {
+                mostrarMensaje("Sin estudiantes", "El curso seleccionado no tiene estudiantes para incluir en el PDF.");
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+            const anchoPagina = pdf.internal.pageSize.getWidth();
+            const altoPagina = pdf.internal.pageSize.getHeight();
+            const margen = 14;
+            const anchoContenido = anchoPagina - margen * 2;
+            let y = 16;
+            pdf.setProperties({
+                title: `Diagnóstico - Gráficos del curso ${curso}`,
+                subject: `Resultados de evaluación diagnóstica, instrumento ${instrumento}`,
+                author: "Qubit - Gestión de Alumnos"
+            });
+
+            const logoPDF = await cargarLogoPDF();
+            if (logoPDF) pdf.addImage(logoPDF, "PNG", margen, y - 5, 11, 11);
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(15);
+            pdf.text("Evaluación diagnóstica - Gráficos del curso", margen + (logoPDF ? 15 : 0), y + 2);
+            pdf.setFont("helvetica", "normal");
+            pdf.setFontSize(9);
+            const ciclo = document.getElementById("cicloEscolar")?.value || "";
+            const instrumentoTexto = document.getElementById("diagnosticoInstrumento")?.selectedOptions?.[0]?.textContent || `Instrumento ${instrumento}`;
+            pdf.text(`Curso: ${curso}${ciclo ? ` · Ciclo: ${ciclo}` : ""}`, margen, y + 10);
+            pdf.text(instrumentoTexto, margen, y + 15);
+
+            const registros = alumnos.map(alumno => alumno.diagnosticos?.[instrumento] || {});
+            const presentes = registros.filter(registro => registro.estado === "PRES").length;
+            const ausentes = registros.filter(registro => registro.estado === "AUS").length;
+            const completos = registros.filter(registro =>
+                registro.estado === "PRES" && calcularResultadoDiagnostico(instrumento, registro).completo
+            ).length;
+            pdf.setFont("helvetica", "bold");
+            pdf.text(`Estudiantes: ${alumnos.length} · Presentes: ${presentes} · Ausentes: ${ausentes} · Cargas completas: ${completos}`, margen, y + 21);
+            y += 30;
+
+            const resumenCurso = obtenerDatosGraficoDiagnosticoCurso(instrumento, alumnos);
+            const coloresDimensiones = [[29, 78, 216], [15, 118, 110], [126, 34, 206]];
+            const coloresNiveles = {
+                "Logrado": [21, 128, 61],
+                "Parcialmente logrado": [29, 78, 216],
+                "En proceso": [180, 83, 9],
+                "No logrado": [185, 28, 28]
+            };
+            const coloresErrores = {
+                C: [185, 28, 28], A: [194, 65, 12], N: [29, 78, 216], U: [15, 118, 110],
+                G: [107, 33, 168], P: [21, 128, 61], T: [162, 28, 175], L: [71, 85, 105]
+            };
+            const dibujarGrafico = (titulo, filas, mensajeVacio) => {
+                const altoFila = 9;
+                const asegurarEspacio = alto => {
+                    if (y + alto > altoPagina - 17) {
+                        pdf.addPage();
+                        y = 16;
+                    }
+                };
+                asegurarEspacio(13 + Math.max(filas.length, 1) * altoFila);
+                pdf.setFillColor(239, 244, 249);
+                pdf.roundedRect(margen, y, anchoContenido, 8, 1.5, 1.5, "F");
+                pdf.setFont("helvetica", "bold");
+                pdf.setFontSize(10);
+                pdf.setTextColor(45, 55, 72);
+                pdf.text(titulo, margen + 3, y + 5.5);
+                y += 12;
+                if (!filas.length) {
+                    pdf.setFont("helvetica", "normal");
+                    pdf.setFontSize(9);
+                    pdf.setTextColor(100, 110, 120);
+                    pdf.text(mensajeVacio, margen + 2, y + 3);
+                    y += altoFila;
+                    return;
+                }
+
+                const anchoEtiqueta = 49;
+                const anchoValor = 39;
+                const xBarra = margen + anchoEtiqueta;
+                const anchoBarra = anchoContenido - anchoEtiqueta - anchoValor;
+                for (const fila of filas) {
+                    asegurarEspacio(altoFila);
+                    const porcentaje = Number.isFinite(fila.porcentaje)
+                        ? Math.min(100, Math.max(0, fila.porcentaje)) : 0;
+                    pdf.setFont("helvetica", "normal");
+                    pdf.setFontSize(8.5);
+                    pdf.setTextColor(55, 65, 81);
+                    pdf.text(String(fila.nombre), margen + 1, y + 3);
+                    pdf.setFillColor(233, 236, 239);
+                    pdf.roundedRect(xBarra, y, anchoBarra, 3.2, 1.2, 1.2, "F");
+                    if (porcentaje > 0) {
+                        pdf.setFillColor(...fila.color);
+                        pdf.roundedRect(xBarra, y, anchoBarra * porcentaje / 100, 3.2, 1.2, 1.2, "F");
+                    }
+                    pdf.setFont("helvetica", "bold");
+                    pdf.text(fila.valor, margen + anchoContenido, y + 3, { align: "right" });
+                    pdf.setFont("helvetica", "normal");
+                    pdf.setFontSize(7.5);
+                    pdf.setTextColor(110, 120, 130);
+                    pdf.text(fila.detalle, xBarra, y + 6.5);
+                    y += altoFila;
+                }
+                y += 2;
+            };
+
+            const filasDimensiones = resumenCurso.promedios.map((dato, indice) => ({
+                nombre: dato.nombre,
+                porcentaje: dato.porcentaje,
+                valor: Number.isFinite(dato.porcentaje) ? formatearPorcentajeDiagnostico(dato.porcentaje) : "Sin datos",
+                detalle: `${dato.cantidad} ${dato.cantidad === 1 ? "estudiante" : "estudiantes"} con evaluación completa`,
+                color: coloresDimensiones[indice]
+            }));
+            dibujarGrafico("Promedio por dimensión", filasDimensiones, "Aún no hay evaluaciones completas.");
+
+            const filasNiveles = resumenCurso.niveles.filter(dato => dato.cantidad > 0).map(dato => ({
+                nombre: dato.nombre,
+                porcentaje: resumenCurso.totalConPuntaje
+                    ? dato.cantidad / resumenCurso.totalConPuntaje * 100 : null,
+                valor: resumenCurso.totalConPuntaje
+                    ? `${formatearPorcentajeDiagnostico(dato.cantidad / resumenCurso.totalConPuntaje * 100)} (${dato.cantidad}/${resumenCurso.totalConPuntaje})`
+                    : "Sin datos",
+                detalle: "estudiantes con puntaje",
+                color: coloresNiveles[dato.nombre]
+            }));
+            dibujarGrafico("Distribución por nivel", filasNiveles, "Aún no hay evaluaciones completas con puntaje.");
+
+            const filasErrores = DIAGNOSTICO_TIPOS_ERROR
+                .filter(([codigo]) => resumenCurso.frecuenciasErrores[codigo] > 0)
+                .map(([codigo, descripcion]) => {
+                    const cantidad = resumenCurso.frecuenciasErrores[codigo];
+                    const porcentaje = resumenCurso.totalErroresEvaluados
+                        ? cantidad / resumenCurso.totalErroresEvaluados * 100 : null;
+                    return {
+                        nombre: descripcion,
+                        porcentaje,
+                        valor: porcentaje === null ? String(cantidad) : formatearPorcentajeDiagnostico(porcentaje),
+                        detalle: `${cantidad}/${resumenCurso.totalErroresEvaluados} errores categorizados`,
+                        color: coloresErrores[codigo]
+                    };
+                });
+            dibujarGrafico("Frecuencia de tipo de error", filasErrores, "Aún no hay errores registrados en apartados evaluados.");
+            if (resumenCurso.erroresSinEvaluacion) {
+                pdf.setFont("helvetica", "normal");
+                pdf.setFontSize(8);
+                pdf.setTextColor(100, 110, 120);
+                const nota = `${resumenCurso.erroresSinEvaluacion} ${resumenCurso.erroresSinEvaluacion === 1 ? "error corresponde a un apartado sin evaluar" : "errores corresponden a apartados sin evaluar"} y no se incluye en la frecuencia.`;
+                pdf.text(pdf.splitTextToSize(nota, anchoContenido), margen, y);
+                y += 8;
+            }
+            pdf.setFont("helvetica", "normal");
+            pdf.setFontSize(7.5);
+            pdf.setTextColor(100, 110, 120);
+            pdf.text(
+                pdf.splitTextToSize("Los promedios se calculan con evaluaciones completas; la frecuencia de errores considera estudiantes presentes y apartados evaluados.", anchoContenido),
+                margen,
+                Math.min(y + 2, altoPagina - 18)
+            );
+            dibujarPieTodasLasPaginasPDF(pdf);
+            const nombreArchivo = curso
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                .replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+            descargarBlobPDF(pdf, `Diagnostico_${nombreArchivo}_${instrumento}.pdf`);
+        }
+
+        function renderDiagnostico() {
+            const contenedor = document.getElementById("diagnosticoTabla");
+            if (!contenedor) return;
+            document.querySelectorAll("#diagnosticoControlesColumnas [data-diagnostico-toggle-dimension]").forEach(boton => {
+                const dimension = boton.dataset.diagnosticoToggleDimension;
+                const plegada = DIAGNOSTICO_DIMENSIONES_PLEGADAS.has(dimension);
+                boton.textContent = `${plegada ? "▶" : "▼"} ${dimension}`;
+                boton.classList.toggle("btn-success", !plegada);
+                boton.classList.toggle("btn-outline-secondary", plegada);
+                boton.setAttribute("aria-expanded", String(!plegada));
+                boton.title = `${plegada ? "Mostrar" : "Ocultar"} apartados de ${dimension}`;
+            });
+            document.querySelectorAll("#diagnosticoControlesColumnas [data-diagnostico-toggle-columna]").forEach(boton => {
+                const columna = boton.dataset.diagnosticoToggleColumna;
+                const plegada = DIAGNOSTICO_COLUMNAS_AUXILIARES_PLEGADAS.has(columna);
+                const nombre = columna === "estado" ? "Estado" : columna === "errores" ? "Errores" : "Observaciones";
+                boton.textContent = `${plegada ? "▶" : "▼"} ${nombre}`;
+                boton.classList.toggle("btn-success", !plegada);
+                boton.classList.toggle("btn-outline-secondary", plegada);
+                boton.setAttribute("aria-expanded", String(!plegada));
+                boton.title = `${plegada ? "Mostrar" : "Ocultar"} columna de ${nombre.toLowerCase()}`;
+            });
+            const curso = document.getElementById("curso")?.value || "";
+            const instrumento = document.getElementById("diagnosticoInstrumento")?.value || "";
+            const alumnos = curso ? (datos.cursos?.[curso] || []) : [];
+            renderGraficoDiagnosticoCurso(curso, instrumento, alumnos);
+            const actualizarResumen = (presentes, ausentes, completos) => {
+                document.getElementById("diagTotalAlumnos").textContent = String(alumnos.length);
+                document.getElementById("diagPresentes").textContent = String(presentes);
+                document.getElementById("diagAusentes").textContent = String(ausentes);
+                document.getElementById("diagCompletos").textContent = String(completos);
+            };
+            if (!curso) {
+                actualizarResumen(0, 0, 0);
+                contenedor.innerHTML = '<div class="alert alert-secondary mb-0">Seleccione un curso en el selector superior.</div>';
+                return;
+            }
+            if (!instrumento || !DIAGNOSTICO_INSTRUMENTOS[instrumento]) {
+                actualizarResumen(0, 0, 0);
+                contenedor.innerHTML = '<div class="alert alert-secondary mb-0">Seleccione el instrumento A, B o C que corresponde a este curso.</div>';
+                return;
+            }
+            if (!alumnos.length) {
+                actualizarResumen(0, 0, 0);
+                contenedor.innerHTML = '<div class="alert alert-warning mb-0">El curso seleccionado todavía no tiene estudiantes cargados.</div>';
+                return;
+            }
+
+            const items = DIAGNOSTICO_INSTRUMENTOS[instrumento].items;
+            const grupos = [];
+            items.forEach(item => {
+                let grupo = grupos[grupos.length - 1];
+                if (!grupo || grupo.nombre !== item[3]) {
+                    grupo = { nombre: item[3], items: [] };
+                    grupos.push(grupo);
+                }
+                grupo.items.push(item);
+            });
+            let presentes = 0, ausentes = 0, completos = 0;
+            const hayApartadosVisibles = grupos.some(grupo => !DIAGNOSTICO_DIMENSIONES_PLEGADAS.has(grupo.nombre));
+            const spanEncabezado = hayApartadosVisibles ? ' rowspan="2"' : "";
+            const cabeceraGrupos = grupos.map(grupo => {
+                const plegada = DIAGNOSTICO_DIMENSIONES_PLEGADAS.has(grupo.nombre);
+                const rowspan = hayApartadosVisibles && plegada ? ' rowspan="2"' : "";
+                return `<th class="text-center" data-diagnostico-dimension="${escaparHtmlDiagnostico(grupo.nombre)}" colspan="${plegada ? 1 : grupo.items.length}"${rowspan}>${escaparHtmlDiagnostico(grupo.nombre)}${plegada ? " %" : ""}</th>`;
+            }).join("");
+            const cabeceraItems = grupos
+                .filter(grupo => !DIAGNOSTICO_DIMENSIONES_PLEGADAS.has(grupo.nombre))
+                .flatMap(grupo => grupo.items)
+                .map(item =>
+                    `<th class="text-center text-nowrap" data-diagnostico-dimension="${escaparHtmlDiagnostico(item[3])}" title="${escaparHtmlDiagnostico(item[1])} · Máximo: ${item[2]} puntos"><span>${escaparHtmlDiagnostico(item[0])}</span><br><small>${item[2]} ptos.</small></th>`
+                ).join("");
+            const cabeceraErrores = DIAGNOSTICO_COLUMNAS_AUXILIARES_PLEGADAS.has("errores")
+                ? "" : `<th${spanEncabezado}>Errores por apartado</th>`;
+            const cabeceraObservaciones = DIAGNOSTICO_COLUMNAS_AUXILIARES_PLEGADAS.has("observaciones")
+                ? "" : `<th${spanEncabezado}>Observaciones</th>`;
+            const cabeceraEstado = DIAGNOSTICO_COLUMNAS_AUXILIARES_PLEGADAS.has("estado")
+                ? "" : `<th${spanEncabezado}>Estado</th>`;
+            const cabeceraFilas = `<thead class="table-light">
+                <tr><th${spanEncabezado}>Estudiante</th>${cabeceraEstado}${cabeceraGrupos}${cabeceraErrores}${cabeceraObservaciones}<th${spanEncabezado}>Cobertura</th><th${spanEncabezado}>Puntaje</th><th${spanEncabezado}>Tipo de error más frecuente</th><th${spanEncabezado}>Nivel</th></tr>
+                ${hayApartadosVisibles ? `<tr>${cabeceraItems}</tr>` : ""}
+            </thead>`;
+            const filas = alumnos.map((alumno, indice) => {
+                const registro = alumno.diagnosticos?.[instrumento] && typeof alumno.diagnosticos[instrumento] === "object"
+                    ? alumno.diagnosticos[instrumento] : {};
+                const resumenErrores = calcularFrecuenciaErroresDiagnosticos(instrumento, registro);
+                const respuestas = registro.respuestas || {};
+                const estado = ["PRES", "AUS"].includes(registro.estado) ? registro.estado : "";
+                const resultado = calcularResultadoDiagnostico(instrumento, registro);
+                if (estado === "PRES") presentes++;
+                if (estado === "AUS") ausentes++;
+                if (estado === "PRES" && resultado.completo) completos++;
+                const nombreOriginal = String(alumno.nombre || `Estudiante ${indice + 1}`);
+                const nombre = escaparHtmlDiagnostico(nombreOriginal);
+                const nombreFormateado = formatearNombreDiagnostico(nombreOriginal, indice);
+
+                const celdasGrupos = grupos.map(grupo => {
+                    if (DIAGNOSTICO_DIMENSIONES_PLEGADAS.has(grupo.nombre)) {
+                        const porcentaje = estado === "PRES" && resultado.completo
+                            ? formatearPorcentajeDiagnostico(resultado.dimensiones[grupo.nombre])
+                            : estado === "AUS" ? "—" : "Pendiente";
+                        return `<td class="text-center fw-bold" data-diagnostico-dimension="${escaparHtmlDiagnostico(grupo.nombre)}">${porcentaje}</td>`;
+                    }
+                    return grupo.items.map(item => {
+                        const clave = item[0].replace(".", "");
+                        const valor = DIAGNOSTICO_CODIGOS_RESPUESTA.includes(respuestas[clave]) ? respuestas[clave] : "";
+                        return `<td data-diagnostico-dimension="${escaparHtmlDiagnostico(item[3])}"><select class="form-select form-select-sm text-center" aria-label="${nombre} ${escaparHtmlDiagnostico(item[0])}" data-diagnostico-campo="respuesta" data-diagnostico-item="${clave}">
+                            <option value=""${valor === "" ? " selected" : ""}>—</option>
+                            ${DIAGNOSTICO_CODIGOS_RESPUESTA.map(codigo => `<option value="${codigo}"${valor === codigo ? " selected" : ""}>${codigo}</option>`).join("")}
+                        </select></td>`;
+                    }).join("");
+                }).join("");
+                const total = resultado.porcentaje === null
+                    ? (estado === "AUS" ? "—" : resultado.completo ? "Sin puntaje evaluable" : "Pendiente")
+                    : formatearPorcentajeDiagnostico(resultado.porcentaje);
+                const celdaErrores = DIAGNOSTICO_COLUMNAS_AUXILIARES_PLEGADAS.has("errores")
+                    ? "" : `<td><button type="button" class="btn btn-sm btn-outline-primary text-nowrap" aria-label="Cargar errores por apartado de ${nombre}" data-diagnostico-editar-errores="${indice}">${String(registro.errores || "").trim() ? "Editar" : "Cargar"} errores${Object.keys(resumenErrores.erroresPorApartado).length ? ` <span class="badge text-bg-primary">${Object.keys(resumenErrores.erroresPorApartado).length}</span>` : ""}</button></td>`;
+                const celdaObservaciones = DIAGNOSTICO_COLUMNAS_AUXILIARES_PLEGADAS.has("observaciones")
+                    ? "" : `<td><input class="form-control form-control-sm text-center" type="text" maxlength="500" aria-label="Observaciones de ${nombre}" value="${escaparHtmlDiagnostico(registro.observaciones || "")}" data-diagnostico-campo="observaciones"></td>`;
+                const errorMasFrecuente = resumenErrores.tiposPrincipales.length
+                    ? `${resumenErrores.tiposPrincipales.map(tipo => escaparHtmlDiagnostico(tipo.descripcion)).join(" / ")} · ${formatearPorcentajeDiagnostico(resumenErrores.maximoErrores / resumenErrores.evaluados * 100)}`
+                    : resumenErrores.erroresSinEvaluacion ? "Sin base" : "—";
+                const celdaErrorMasFrecuente = `<td class="text-nowrap">${errorMasFrecuente}</td>`;
+                const celdaEstado = DIAGNOSTICO_COLUMNAS_AUXILIARES_PLEGADAS.has("estado")
+                    ? "" : `<td><select class="form-select form-select-sm text-center" aria-label="Asistencia de ${nombre}" data-diagnostico-campo="estado">
+                        <option value=""${estado === "" ? " selected" : ""}>Pendiente</option>
+                        <option value="PRES"${estado === "PRES" ? " selected" : ""}>PRES</option>
+                        <option value="AUS"${estado === "AUS" ? " selected" : ""}>AUS</option>
+                    </select></td>`;
+                return `<tr data-diagnostico-indice="${indice}">
+                    <td class="text-start text-nowrap"><div class="fila-nombre-alumno-planilla"><span class="numero-orden-alumno numero-orden-diagnostico text-muted" aria-hidden="true">${indice + 1}.</span><span class="nombre-alumno-planilla" title="${nombre}">${nombreFormateado}</span></div></td>
+                    ${celdaEstado}
+                    ${celdasGrupos}
+                    ${celdaErrores}
+                    ${celdaObservaciones}
+                    <td class="text-center">${Math.round(resultado.cobertura * items.length)}/${items.length}</td>
+                    <td class="text-nowrap">${total}</td>
+                    ${celdaErrorMasFrecuente}
+                    <td class="text-nowrap">${resultado.nivel || (estado === "AUS" ? "Ausente" : "—")}</td>
+                </tr>`;
+            }).join("");
+            actualizarResumen(presentes, ausentes, completos);
+            contenedor.innerHTML = `<table class="table table-sm table-bordered table-hover align-middle text-center mb-0 tabla-diagnostico" style="width: max-content; min-width: 100%; font-size: .82rem;">
+                ${cabeceraFilas}
+                <tbody>${filas}</tbody>
+            </table>`;
+            document.getElementById("diagnosticoEstadoCarga").textContent =
+                `${curso} · Instrumento ${instrumento} · Los cambios se guardan automáticamente.`;
+        }
+
+        function guardarResultadoDiagnostico(indice, campo, valor, item) {
+            const curso = document.getElementById("curso")?.value || "";
+            const instrumento = document.getElementById("diagnosticoInstrumento")?.value || "";
+            const alumno = datos.cursos?.[curso]?.[indice];
+            if (!alumno || !DIAGNOSTICO_INSTRUMENTOS[instrumento]) return;
+            if (campo === "estado" && !["", "PRES", "AUS"].includes(valor)) return;
+            if (campo === "respuesta" && (!DIAGNOSTICO_INSTRUMENTOS[instrumento].items.some(apartado => apartado[0].replace(".", "") === item)
+                || !["", ...DIAGNOSTICO_CODIGOS_RESPUESTA].includes(valor))) return;
+            if (!["estado", "respuesta", "errores", "observaciones"].includes(campo)) return;
+
+            alumno.diagnosticos ||= {};
+            const registro = alumno.diagnosticos[instrumento] ||= { estado: "", respuestas: {}, errores: "", observaciones: "" };
+            registro.respuestas ||= {};
+            if (campo === "respuesta") {
+                if (valor) registro.respuestas[item] = valor;
+                else delete registro.respuestas[item];
+            } else if (campo === "errores" || campo === "observaciones") {
+                registro[campo] = valor;
+            } else {
+                registro.estado = valor;
+            }
+            renderDiagnostico();
+            document.getElementById("diagnosticoEstadoCarga").textContent = "Guardando resultados...";
+            guardar().then(guardado => {
+                const estado = document.getElementById("diagnosticoEstadoCarga");
+                if (!estado || document.getElementById("curso")?.value !== curso
+                    || document.getElementById("diagnosticoInstrumento")?.value !== instrumento) return;
+                estado.textContent = guardado
+                    ? `${curso} · Instrumento ${instrumento} · Cambios guardados y sincronizados.`
+                    : "No se pudo confirmar la sincronización. Revise el indicador de conexión y guardado.";
+            });
+        }
+
+        function abrirEditorErroresDiagnostico(indice) {
+            const curso = document.getElementById("curso")?.value || "";
+            const instrumento = document.getElementById("diagnosticoInstrumento")?.value || "";
+            const alumno = datos.cursos?.[curso]?.[indice];
+            if (!alumno || !DIAGNOSTICO_INSTRUMENTOS[instrumento]) return;
+
+            const items = DIAGNOSTICO_INSTRUMENTOS[instrumento].items;
+            const registro = alumno.diagnosticos?.[instrumento] || {};
+            const previos = descomponerErroresDiagnosticos(registro.errores, items);
+            const grupos = [];
+            items.forEach(item => {
+                let grupo = grupos[grupos.length - 1];
+                if (!grupo || grupo.nombre !== item[3]) {
+                    grupo = { nombre: item[3], items: [] };
+                    grupos.push(grupo);
+                }
+                grupo.items.push(item);
+            });
+            const cuerpo = document.getElementById("modalDiagnosticoErroresBody");
+            cuerpo.innerHTML = `
+                <p class="text-secondary">Seleccione un solo tipo de error en cada apartado donde lo haya detectado.</p>
+                ${previos.detallesSinClasificar ? `<div class="alert alert-warning py-2">Se encontró texto previo que no coincide con el formato de códigos. Se conservará en “Otros detalles”.</div>` : ""}
+                ${grupos.map(grupo => `<fieldset class="mb-3">
+                    <legend class="fs-6 fw-bold border-bottom pb-1">${escaparHtmlDiagnostico(grupo.nombre)}</legend>
+                    <div class="row g-2">
+                        ${grupo.items.map(item => `<div class="col-12 col-md-6">
+                            <label class="form-label small mb-1" for="diagnosticoError_${item[0].replace(".", "")}"><strong>${escaparHtmlDiagnostico(item[0])}</strong> - ${escaparHtmlDiagnostico(item[1])}</label>
+                            <select class="form-select form-select-sm" id="diagnosticoError_${item[0].replace(".", "")}" data-diagnostico-error-apartado="${escaparHtmlDiagnostico(item[0])}">
+                                <option value="">Sin error consignado</option>
+                                ${DIAGNOSTICO_TIPOS_ERROR.map(([codigo, descripcion]) => `<option value="${codigo}"${previos.erroresPorApartado[item[0]] === codigo ? " selected" : ""}>${codigo} - ${descripcion}</option>`).join("")}
+                            </select>
+                        </div>`).join("")}
+                    </div>
+                </fieldset>`).join("")}
+                <div>
+                    <label class="form-label fw-bold" for="diagnosticoOtrosErrores">Otros detalles (opcional)</label>
+                    <textarea class="form-control" id="diagnosticoOtrosErrores" rows="2" maxlength="300" placeholder="Aclaraciones que no correspondan a un código">${escaparHtmlDiagnostico(previos.detallesSinClasificar)}</textarea>
+                </div>`;
+            const modalEl = document.getElementById("modalDiagnosticoErrores");
+            modalEl.dataset.indice = String(indice);
+            modalEl.dataset.curso = curso;
+            modalEl.dataset.instrumento = instrumento;
+            document.getElementById("modalDiagnosticoErroresLabel").textContent =
+                `Errores por apartado - ${alumno.nombre || `Estudiante ${indice + 1}`} · Instrumento ${instrumento}`;
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
+        function guardarErroresDiagnosticoDesdeModal() {
+            const modalEl = document.getElementById("modalDiagnosticoErrores");
+            const indice = Number(modalEl.dataset.indice);
+            const curso = modalEl.dataset.curso || "";
+            const instrumento = modalEl.dataset.instrumento || "";
+            if (document.getElementById("curso")?.value !== curso
+                || document.getElementById("diagnosticoInstrumento")?.value !== instrumento) {
+                mostrarMensaje("No se guardaron los errores", "El curso o instrumento seleccionado cambió. Vuelva a abrir el registro del estudiante.");
+                return;
+            }
+            const items = DIAGNOSTICO_INSTRUMENTOS[instrumento]?.items;
+            if (!items || !datos.cursos?.[curso]?.[indice]) {
+                mostrarMensaje("No se guardaron los errores", "No se encontró el estudiante o instrumento seleccionado.");
+                return;
+            }
+            const erroresPorApartado = {};
+            modalEl.querySelectorAll("[data-diagnostico-error-apartado]").forEach(select => {
+                if (select.value) erroresPorApartado[select.dataset.diagnosticoErrorApartado] = select.value;
+            });
+            const errores = serializarErroresDiagnosticos(
+                items,
+                erroresPorApartado,
+                document.getElementById("diagnosticoOtrosErrores").value
+            );
+            guardarResultadoDiagnostico(indice, "errores", errores, "");
+            bootstrap.Modal.getInstance(modalEl)?.hide();
+        }
+
+        document.getElementById("diagnosticoTabla").addEventListener("click", event => {
+            const boton = event.target.closest("[data-diagnostico-editar-errores]");
+            if (boton) abrirEditorErroresDiagnostico(Number(boton.dataset.diagnosticoEditarErrores));
+        });
+        document.getElementById("diagnosticoTabla").addEventListener("change", event => {
+            const control = event.target.closest("[data-diagnostico-campo]");
+            const fila = control?.closest("[data-diagnostico-indice]");
+            if (!control || !fila) return;
+            guardarResultadoDiagnostico(
+                Number(fila.dataset.diagnosticoIndice),
+                control.dataset.diagnosticoCampo,
+                control.value,
+                control.dataset.diagnosticoItem || ""
+            );
+        });
+        document.getElementById("diagnosticoControlesColumnas").addEventListener("click", event => {
+            const boton = event.target.closest("[data-diagnostico-toggle-dimension]");
+            const dimension = boton?.dataset.diagnosticoToggleDimension;
+            if (dimension && DIAGNOSTICO_DIMENSIONES.includes(dimension)) {
+                if (DIAGNOSTICO_DIMENSIONES_PLEGADAS.has(dimension)) DIAGNOSTICO_DIMENSIONES_PLEGADAS.delete(dimension);
+                else DIAGNOSTICO_DIMENSIONES_PLEGADAS.add(dimension);
+                renderDiagnostico();
+                return;
+            }
+            const columna = event.target.closest("[data-diagnostico-toggle-columna]")?.dataset.diagnosticoToggleColumna;
+            if (!["estado", "errores", "observaciones"].includes(columna)) return;
+            if (DIAGNOSTICO_COLUMNAS_AUXILIARES_PLEGADAS.has(columna)) DIAGNOSTICO_COLUMNAS_AUXILIARES_PLEGADAS.delete(columna);
+            else DIAGNOSTICO_COLUMNAS_AUXILIARES_PLEGADAS.add(columna);
+            renderDiagnostico();
+        });
+
         function actualizarCierreNotas(periodo, cerrado) {
             if (!["c1", "c2", "dic", "feb"].includes(periodo)) return;
             const curso = document.getElementById("curso")?.value || "";
@@ -4023,7 +5001,7 @@
         }
 
         function guardarNotaEval(i, inst, v) {
-            if (!inst || inst.startsWith("add_")) return;
+            if (!inst || inst === "diag" || inst.startsWith("add_")) return;
             if (estaCerradoPeriodoNota(obtenerPeriodoCierreNota(inst))) {
                 mostrarMensaje("Período cerrado", "No se pueden editar las notas de este período porque está cerrado.");
                 mostrar();
@@ -4155,7 +5133,6 @@
         function actualizarInstanciasEvaluacion() {
             let fechaEval = document.getElementById("fechaEvaluacion").value;
             let select = document.getElementById("instanciaEvaluacion");
-            let optgroupDiagnostico = select.querySelector('optgroup[label="Diagnóstico"]');
             let optgroup1 = select.querySelector('optgroup[label="1° Cuatrimestre"]');
             let optgroup2 = select.querySelector('optgroup[label="2° Cuatrimestre"]');
             let optgroupFinal = select.querySelector('optgroup[label="Instancias Finales"]');
@@ -4184,7 +5161,6 @@
 
             optgroup1.style.display = 'none';
             optgroup2.style.display = 'none';
-            if (optgroupDiagnostico) optgroupDiagnostico.style.display = (inDiagnostico || desdeInicioClases) ? '' : 'none';
             if (optgroupFinal) optgroupFinal.style.display = esFechaExamenFinal ? '' : 'none';
 
             if ((inC1 || desdeInicioClases) && !inC2) {
@@ -6551,8 +7527,7 @@ ${celdaDinamicaHTML}
 
             let valDic = a.evaluaciones['dic'] !== undefined ? a.evaluaciones['dic'] : (a.nota_dic || "-");
             let valFeb = a.evaluaciones['feb'] !== undefined ? a.evaluaciones['feb'] : (a.nota_feb || "-");
-            let valDiag = a.evaluaciones['diag'] !== undefined ? a.evaluaciones['diag'] : "-";
-            let fDiag = a.fechas_eval['diag'] ? ` <small class="text-muted fw-normal" style="font-size:0.75rem;">(${formatDateStr(a.fechas_eval['diag'])})</small>` : '';
+            const resumenDiagnostico = crearResumenDiagnosticoInforme(a);
 
             if (promCuat !== null && promCuat >= 7) {
                 valDic = "----";
@@ -6584,7 +7559,6 @@ ${celdaDinamicaHTML}
             let colorDic = obtenerColorNota(valDic);
             let colorFeb = obtenerColorNota(valFeb);
             let colorProm = obtenerColorNota(prom);
-            let colorDiag = obtenerColorNota(valDiag);
 
             let lblPromC1 = (!estaCerradoPeriodoNota("c1", curso) && displayC1 !== "-" &&
                 (datos.fechas.c1_fin ? obtenerFechaLocalISO() <= datos.fechas.c1_fin : count1 > 0 && count1 < datos.evalsCount.c1)) ? "Nota Parcial:" : "Nota:";
@@ -6604,9 +7578,9 @@ ${celdaDinamicaHTML}
         </div>
 
         <div class="card shadow-sm border-0 mb-3" style="background-color: #eef2f7;">
-            <div class="card-body d-flex flex-wrap justify-content-between align-items-center p-3" style="font-size: 0.9rem;">
-                <span class="fw-bold text-secondary">Diagnóstico</span>
-                <span>Evaluación diagnóstica${fDiag}: <strong class="fs-6 ${colorDiag}">${valDiag}</strong></span>
+            <div class="card-body p-3" style="font-size: 0.9rem;">
+                <div class="fw-bold text-secondary mb-2">Diagnóstico</div>
+                <div id="resumenDiagnosticoInforme">${resumenDiagnostico}</div>
             </div>
         </div>
 
@@ -6758,10 +7732,9 @@ ${celdaDinamicaHTML}
             );
 
             agregarSeccion("Evaluación diagnóstica");
-            const tarjetaDiagnostico = cuerpoInforme.querySelector(".card");
-            const textoDiagnostico = tarjetaDiagnostico?.querySelector(".card-body span:nth-child(2)")?.innerText
-                || "Evaluación diagnóstica: -";
-            agregarTabla(["Evaluación"], [[textoDiagnostico.replace(/\s+/g, " ").trim()]]);
+            const textoDiagnostico = cuerpoInforme.querySelector("#resumenDiagnosticoInforme")?.innerText
+                || "Sin resultados cargados desde la pestaña Diagnóstico.";
+            agregarTabla(["Resultados"], [[textoDiagnostico.replace(/\s+/g, " ").trim()]]);
 
             const periodos = Array.from(cuerpoInforme.querySelectorAll(".row.g-3.mb-3 > .col-md-6"));
             periodos.forEach((columna, indicePeriodo) => {
@@ -7077,11 +8050,6 @@ ${celdaDinamicaHTML}
                 grupo.appendChild(columna);
                 actualizarBotonNota(clave);
             }
-            const cuerpoDiagnostico = crearSeccionAcordeon("diagnostico", "Diagnóstico");
-            const grupoDiagnostico = document.createElement("div");
-            grupoDiagnostico.className = "row g-2";
-            cuerpoDiagnostico.appendChild(grupoDiagnostico);
-            agregarCampo(grupoDiagnostico, "Evaluación diagnóstica", "diag");
             for (const c of [1, 2]) {
                 const cuerpo = crearSeccionAcordeon(`c${c}`, `${c}° Cuatrimestre`);
                 const grupo = document.createElement("div");
@@ -8088,6 +9056,7 @@ ${celdaDinamicaHTML}
             renderPlanificador();
             renderPrograma();
             cargarDatosInstitucionalesCurso();
+            renderDiagnostico();
         });
 
         function obtenerFechaActual() {
@@ -8412,6 +9381,8 @@ ${celdaDinamicaHTML}
         document.getElementById('tareas-tab').addEventListener('shown.bs.tab', function () {
             renderTareas();
         });
+
+        document.getElementById('diagnostico-tab').addEventListener('shown.bs.tab', renderDiagnostico);
 
         document.querySelectorAll('#navbarTabs .nav-link').forEach(link => {
             link.addEventListener('click', () => {
