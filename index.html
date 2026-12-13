@@ -4295,6 +4295,7 @@
         }
 
         function crearResumenErroresDiagnosticos(instrumento, registro) {
+            if (registro?.estado !== "PRES") return "";
             const resumen = calcularFrecuenciaErroresDiagnosticos(instrumento, registro);
             const lineas = [];
             if (resumen.tiposPrincipales.length) {
