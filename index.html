@@ -4237,7 +4237,10 @@
             const cursoValido = !!(curso && datos.cursos?.[curso]);
             const estado = document.getElementById("estadoCierreNotas");
             for (const periodo of ["c1", "c2", "dic", "feb"]) {
-                const control = document.getElementById(`cerrarNotas${periodo.toUpperCase()}`);
+                const sufijoControl = periodo === "dic" || periodo === "feb"
+                    ? periodo[0].toUpperCase() + periodo.slice(1)
+                    : periodo.toUpperCase();
+                const control = document.getElementById(`cerrarNotas${sufijoControl}`);
                 if (control) {
                     control.checked = estaCerradoPeriodoNota(periodo, curso);
                     control.disabled = !cursoValido;
