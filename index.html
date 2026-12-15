@@ -978,6 +978,7 @@
                                                 <small class="text-muted">El cierre se aplica solo al curso
                                                     seleccionado. Sus notas no se pueden editar desde la planilla ni
                                                     desde la ficha del alumno.</small>
+                                                <div id="estadoCierreNotas" class="small mt-2"></div>
                                             </div>
                                         </div>
                                     </div>
@@ -3493,6 +3494,7 @@
                     cursosRecuperados = true;
                 }
                 if (!datos.infoCursos[c]) datos.infoCursos[c] = { colegio: "", plaza: "", normaLegal: "" };
+                asegurarCierreNotasCurso(c);
             });
             if (cursosRecuperados) guardar();
 
@@ -4082,18 +4084,207 @@
             return "";
         }
 
+        function asegurarCierreNotasCurso(curso) {
+            if (!curso) return null;
+            datos.cierreNotasPorCurso ||= {};
+            if (!datos.cierreNotasPorCurso[curso] || typeof datos.cierreNotasPorCurso[curso] !== "object") {
+                datos.cierreNotasPorCurso[curso] = {};
+            }
+            for (const periodo of ["c1", "c2", "dic", "feb"]) {
+                if (typeof datos.cierreNotasPorCurso[curso][periodo] !== "boolean") {
+                    datos.cierreNotasPorCurso[curso][periodo] = false;
+                }
+            }
+            return datos.cierreNotasPorCurso[curso];
+        }
+
         function estaCerradoPeriodoNota(periodo, curso = document.getElementById("curso")?.value) {
-            return datos.cierreNotasPorCurso?.[curso]?.[periodo] === true;
+            if (!periodo || !curso) return false;
+            asegurarCierreNotasCurso(curso);
+            return datos.cierreNotasPorCurso[curso][periodo] === true;
+        }
+
+        function esValorNotaCompleta(valor) {
+            if (valor === null || valor === undefined) return false;
+            const texto = String(valor).trim();
+            if (texto === "") return false;
+            const normalizado = texto.toUpperCase();
+            if (normalizado === "A" || normalizado === "AJ" || normalizado === "---" || normalizado === "----" || normalizado === "-") return true;
+            const numero = Number(texto.replace(",", "."));
+            return Number.isFinite(numero) && numero >= 1 && numero <= 10;
+        }
+
+        function obtenerNotaCompleta(alumno, evaluacion, campoAnterior) {
+            if (alumno?.evaluaciones && Object.prototype.hasOwnProperty.call(alumno.evaluaciones, evaluacion)) {
+                const valorEvaluacion = alumno.evaluaciones[evaluacion];
+                if (esValorNotaCompleta(valorEvaluacion)) return valorEvaluacion;
+            }
+            const valorAnterior = campoAnterior ? alumno?.[campoAnterior] : undefined;
+            return esValorNotaCompleta(valorAnterior) ? valorAnterior : null;
+        }
+
+        function obtenerFaltantesCuatrimestre(alumno, cuatrimestre) {
+            const prefijo = String(cuatrimestre);
+            const cantidad = Number(datos.evalsCount?.[`c${cuatrimestre}`]) || 0;
+            const fallback = obtenerNotaCompleta(alumno, `nota${cuatrimestre}`, `nota${cuatrimestre}`);
+            if (fallback !== null) return [];
+
+            if (cantidad <= 0) return ["Nota final del cuatrimestre"];
+            const faltantes = [];
+            for (let i = 1; i <= cantidad; i++) {
+                const evaluacion = alumno?.evaluaciones?.[`${prefijo}_e${i}`];
+                const recuperatorio = alumno?.evaluaciones?.[`${prefijo}_r${i}`];
+                if (!esValorNotaCompleta(evaluacion) && !esValorNotaCompleta(recuperatorio)) {
+                    faltantes.push(`Evaluación ${i} o Recuperatorio ${i}`);
+                }
+            }
+            return faltantes;
+        }
+
+        function obtenerPromedioCuatrimestres(alumno) {
+            const promedios = [];
+            for (const cuatrimestre of [1, 2]) {
+                let suma = 0;
+                let cantidad = 0;
+                for (let i = 1; i <= (Number(datos.evalsCount?.[`c${cuatrimestre}`]) || 0); i++) {
+                    const promedio = calcularPromedioInstancia(
+                        alumno?.evaluaciones?.[`${cuatrimestre}_e${i}`],
+                        alumno?.evaluaciones?.[`${cuatrimestre}_r${i}`]
+                    );
+                    if (promedio !== null) {
+                        suma += promedio;
+                        cantidad++;
+                    }
+                }
+                let calculado = "";
+                if (cantidad > 0) {
+                    calculado = suma / cantidad;
+                    if (cuatrimestre === 1 && calculado < 4) calculado = 4;
+                } else {
+                    const fallback = alumno?.[`nota${cuatrimestre}`];
+                    if (esValorNotaCompleta(fallback) && fallback !== "A" && fallback !== "Aj" && !["---", "----", "-"].includes(String(fallback).toUpperCase())) {
+                        calculado = Number(String(fallback).replace(",", "."));
+                    }
+                }
+                if (Number.isFinite(calculado)) {
+                    let display = Math.round(calculado);
+                    const comp = alumno?.evaluaciones?.[`${cuatrimestre}_comp`] ?? alumno?.[`nota_comp${cuatrimestre}`] ?? "";
+                    if (display >= 7) {
+                        display = display;
+                    } else if (comp !== "" && comp !== null && comp !== undefined) {
+                        const textoComp = String(comp).trim().toUpperCase();
+                        const numeroComp = (textoComp === "A" || textoComp === "AJ")
+                            ? 1
+                            : Number(textoComp.replace(",", "."));
+                        if (Number.isFinite(numeroComp) && numeroComp >= display) display = numeroComp;
+                    }
+                    promedios.push(display);
+                }
+                else promedios.push(null);
+            }
+            if (promedios[0] !== null && promedios[1] !== null) return (promedios[0] + promedios[1]) / 2;
+            return null;
+        }
+
+        function obtenerDetallesNotasIncompletas(periodo, curso) {
+            const alumnos = datos.cursos?.[curso] || [];
+            const incompletos = [];
+
+            for (const alumno of alumnos) {
+                if (!alumno || typeof alumno !== "object") {
+                    incompletos.push({ nombre: "Alumno sin datos", faltantes: ["Registro de alumno"] });
+                    continue;
+                }
+
+                if (periodo === "c1" || periodo === "c2") {
+                    const faltantes = obtenerFaltantesCuatrimestre(alumno, periodo === "c1" ? 1 : 2);
+                    if (faltantes.length) {
+                        incompletos.push({ nombre: alumno.nombre || "Alumno sin nombre", faltantes });
+                    }
+                    continue;
+                }
+
+                if (periodo === "dic") {
+                    const promedio = obtenerPromedioCuatrimestres(alumno);
+                    if (promedio !== null && promedio >= 7) continue;
+                    if (obtenerNotaCompleta(alumno, "dic", "nota_dic") === null) {
+                        incompletos.push({ nombre: alumno.nombre || "Alumno sin nombre", faltantes: ["Examen Diciembre"] });
+                    }
+                    continue;
+                }
+
+                if (periodo === "feb") {
+                    const promedio = obtenerPromedioCuatrimestres(alumno);
+                    if (promedio !== null && promedio >= 7) continue;
+                    const notaDic = obtenerNotaCompleta(alumno, "dic", "nota_dic");
+                    if (notaDic !== null) {
+                        const textoDic = String(notaDic).trim().toUpperCase();
+                        if (textoDic !== "A" && textoDic !== "AJ") {
+                            const numeroDic = Number(String(notaDic).replace(",", "."));
+                            if (Number.isFinite(numeroDic) && numeroDic >= 7) continue;
+                        }
+                    }
+                    if (obtenerNotaCompleta(alumno, "feb", "nota_feb") === null) {
+                        incompletos.push({ nombre: alumno.nombre || "Alumno sin nombre", faltantes: ["Examen Febrero/Marzo"] });
+                    }
+                }
+            }
+            return incompletos;
         }
 
         function actualizarControlesCierreNotas() {
             const curso = document.getElementById("curso")?.value || "";
             const cursoValido = !!(curso && datos.cursos?.[curso]);
+            const estado = document.getElementById("estadoCierreNotas");
             for (const periodo of ["c1", "c2", "dic", "feb"]) {
                 const control = document.getElementById(`cerrarNotas${periodo.toUpperCase()}`);
                 if (control) {
                     control.checked = estaCerradoPeriodoNota(periodo, curso);
                     control.disabled = !cursoValido;
+                }
+            }
+            if (estado) {
+                if (!cursoValido) {
+                    estado.textContent = "Seleccione un curso para comprobar el cierre.";
+                    estado.className = "small mt-2 text-muted";
+                } else {
+                    const pendientes = {};
+                    for (const periodo of ["c1", "c2", "dic", "feb"]) {
+                        pendientes[periodo] = obtenerDetallesNotasIncompletas(periodo, curso);
+                    }
+                    const etiquetas = { c1: "1° cuatrimestre", c2: "2° cuatrimestre", dic: "Diciembre", feb: "Febrero/Marzo" };
+                    const faltantes = Object.entries(pendientes)
+                        .filter(([, detalles]) => detalles.length > 0)
+                        .map(([periodo, detalles]) => `${etiquetas[periodo]}: ${detalles.length}`);
+                    if (faltantes.length) {
+                        estado.textContent = `Faltan datos en ${faltantes.join(" · ")} alumno(s).`;
+                        estado.className = "small mt-2 text-danger";
+                        const detalle = document.createElement("details");
+                        detalle.className = "mt-1";
+                        const resumen = document.createElement("summary");
+                        resumen.textContent = "Ver alumnos y datos faltantes";
+                        detalle.appendChild(resumen);
+                        const lista = document.createElement("ul");
+                        lista.className = "mb-0 mt-1";
+                        for (const [periodo, alumnos] of Object.entries(pendientes)) {
+                            if (!alumnos.length) continue;
+                            const encabezado = document.createElement("li");
+                            encabezado.textContent = `${etiquetas[periodo]}:`;
+                            const sublista = document.createElement("ul");
+                            for (const alumno of alumnos) {
+                                const item = document.createElement("li");
+                                item.textContent = `${alumno.nombre}: ${alumno.faltantes.join(", ")}`;
+                                sublista.appendChild(item);
+                            }
+                            encabezado.appendChild(sublista);
+                            lista.appendChild(encabezado);
+                        }
+                        detalle.appendChild(lista);
+                        estado.appendChild(detalle);
+                    } else {
+                        estado.textContent = "Todos los períodos tienen notas completas.";
+                        estado.className = "small mt-2 text-success";
+                    }
                 }
             }
         }
@@ -4994,9 +5185,22 @@
                 actualizarControlesCierreNotas();
                 return;
             }
-            datos.cierreNotasPorCurso ||= {};
-            datos.cierreNotasPorCurso[curso] ||= { c1: false, c2: false, dic: false, feb: false };
-            datos.cierreNotasPorCurso[curso][periodo] = cerrado;
+            if (cerrado) {
+                const incompletos = obtenerDetallesNotasIncompletas(periodo, curso);
+                if (incompletos.length) {
+                    const detalle = incompletos.slice(0, 10)
+                        .map(alumno => `${alumno.nombre}: ${alumno.faltantes.join(", ")}`)
+                        .join("; ");
+                    const restantes = incompletos.length > 10 ? `; y ${incompletos.length - 10} alumno(s) más` : "";
+                    mostrarMensaje(
+                        "No se puede cerrar el período",
+                        `Faltan datos en ${incompletos.length} alumno${incompletos.length === 1 ? "" : "s"}: ${detalle}${restantes}.`
+                    );
+                    actualizarControlesCierreNotas();
+                    return;
+                }
+            }
+            asegurarCierreNotasCurso(curso)[periodo] = cerrado;
             guardar();
             mostrar();
         }
@@ -5208,6 +5412,7 @@
             if (!datos.cursos[nombre]) {
                 datos.cursos[nombre] = []
             }
+            asegurarCierreNotasCurso(nombre);
 
             datos.horarios[nombre] = {};
             const dias = [1, 2, 3, 4, 5]; // Lun a Vie
@@ -8363,13 +8568,12 @@ ${celdaDinamicaHTML}
         }
 
         function nota(i, c, v) {
-            if (estaCerradoPeriodoNota(obtenerPeriodoCierreNota(c))) {
+            let curso = document.getElementById("curso").value;
+            if (estaCerradoPeriodoNota(obtenerPeriodoCierreNota(c), curso)) {
                 mostrarMensaje("Período cerrado", "No se pueden editar las notas de este período porque está cerrado.");
                 mostrar();
                 return;
             }
-
-            let curso = document.getElementById("curso").value
 
             if (c == 1)
                 datos.cursos[curso][i].nota1 = v
@@ -8379,10 +8583,15 @@ ${celdaDinamicaHTML}
                 datos.cursos[curso][i].nota_comp1 = v
             else if (c == 'comp2')
                 datos.cursos[curso][i].nota_comp2 = v
-            else if (c == 'dic')
-                datos.cursos[curso][i].nota_dic = v
-            else if (c == 'feb')
-                datos.cursos[curso][i].nota_feb = v
+            else if (c == 'dic') {
+                datos.cursos[curso][i].nota_dic = v;
+                if (!datos.cursos[curso][i].evaluaciones) datos.cursos[curso][i].evaluaciones = {};
+                datos.cursos[curso][i].evaluaciones.dic = v;
+            } else if (c == 'feb') {
+                datos.cursos[curso][i].nota_feb = v;
+                if (!datos.cursos[curso][i].evaluaciones) datos.cursos[curso][i].evaluaciones = {};
+                datos.cursos[curso][i].evaluaciones.feb = v;
+            }
 
             guardar()
 
