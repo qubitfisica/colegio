@@ -1631,13 +1631,14 @@
                                     <div class="col-sm-4 col-md-3">
                                         <select id="turnoHorarioVista" class="form-select form-select-sm"
                                             onchange="cambiarTurnoHorarioVista()">
+                                            <option value="Todos" selected>Todos los turnos</option>
                                             <option value="Mañana">Mañana (07:30 a 12:35)</option>
-                                            <option value="Tarde" selected>Tarde (13:15 a 18:20)</option>
+                                            <option value="Tarde">Tarde (13:15 a 18:20)</option>
                                             <option value="Noche">Noche (18:30 a 23:35)</option>
                                         </select>
                                     </div>
                                     <div class="col">
-                                        <span class="badge text-bg-secondary">Los turnos se muestran por separado</span>
+                                        <span class="badge text-bg-secondary">En «Todos» se ocultan los períodos sin clases</span>
                                     </div>
                                 </div>
                                 <div class="table-responsive">
@@ -2430,6 +2431,7 @@
 
             const select = document.getElementById("turnoHorarioVista");
             if (!select) return;
+            if (select.value === "Todos" && !forzar) return;
 
             const turnoSegunHora = obtenerTurnoVistaSegunHora();
             if (select.value !== turnoSegunHora) {
@@ -3827,29 +3829,45 @@
 
 
             const turnoVista = document.getElementById("turnoHorarioVista")?.value || "Tarde";
+            const mostrarTodosTurnos = turnoVista === "Todos";
             // Snapshot único de los rangos actuales. Evita mezclar valores anteriores con
             // la configuración recién editada durante el mismo render.
             const configActual = clonarRangosTurnos(obtenerRangosTurnos());
-            const rangosVista = configActual[turnoVista] || [];
-            const cantidadVista = rangosVista.length;
-            let matriz = {};
-            for (let p = 1; p <= cantidadVista; p++) matriz[p] = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+            const turnosOrdenados = ["Mañana", "Tarde", "Noche"];
+            const filasHorario = (mostrarTodosTurnos ? turnosOrdenados : [turnoVista])
+                .flatMap(turno => (configActual[turno] || []).map((rango, indice) => ({
+                    turno,
+                    periodo: indice + 1,
+                    rango
+                })));
+            if (mostrarTodosTurnos) {
+                filasHorario.sort((a, b) =>
+                    (horaAMinutos(a.rango.inicio) ?? 0) - (horaAMinutos(b.rango.inicio) ?? 0) ||
+                    turnosOrdenados.indexOf(a.turno) - turnosOrdenados.indexOf(b.turno) ||
+                    a.periodo - b.periodo
+                );
+            }
+            const indiceFilaPorTurnoPeriodo = new Map(
+                filasHorario.map((fila, indice) => [`${fila.turno}:${fila.periodo}`, indice + 1])
+            );
+            const matriz = {};
+            filasHorario.forEach((_, indice) => {
+                matriz[indice + 1] = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+            });
 
             const colores = ['#0d6efd', '#198754', '#dc3545', '#d63384', '#6f42c1', '#fd7e14', '#20c997', '#0dcaf0'];
             let mapaColores = {};
             let colorIdx = 0;
 
             let ordenTurnos = { "Mañana": 1, "Tarde": 2, "Noche": 3 };
-            // Cada vista contiene un solo turno. Así, por ejemplo, el 1.er período de
-            // la mañana no comparte fila con el 1.er período de la tarde o la noche.
 
-            Object.keys(datos.horarios).forEach(nombreCurso => {
+            Object.keys(datos.horarios || {}).forEach(nombreCurso => {
                 let partes = nombreCurso.split(" - ");
                 let curso = partes[0] || nombreCurso;
                 let asig = partes[2] || "";
                 let turno = partes[3] ? partes[3].replace('Turno ', '') : '';
 
-                if (turno !== turnoVista) return;
+                if (!mostrarTodosTurnos && turno !== turnoVista) return;
 
                 if (!mapaColores[curso]) {
                     mapaColores[curso] = colores[colorIdx % colores.length];
@@ -3862,6 +3880,8 @@
                     for (let dia = 1; dia <= 5; dia++) {
                         if (h[dia] && h[dia].periods) {
                             h[dia].periods.forEach(p => {
+                                const indiceFila = indiceFilaPorTurnoPeriodo.get(`${turno}:${p}`);
+                                if (!indiceFila) return;
                                 let textoLinea = "";
                                 if (partes.length >= 3) {
                                     textoLinea += `<strong style="color: ${colorActual};">${curso}</strong> - ${asig} <small class="text-muted">(${turno})</small>`;
@@ -3869,8 +3889,8 @@
                                     textoLinea = `<strong style="color: ${colorActual};">${nombreCurso}</strong>`;
                                 }
 
-                                if (matriz[p] && matriz[p][dia]) {
-                                    matriz[p][dia].push({ html: textoLinea, turno: turno });
+                                if (matriz[indiceFila] && matriz[indiceFila][dia]) {
+                                    matriz[indiceFila][dia].push({ html: textoLinea, turno: turno });
                                 }
                             });
                         }
@@ -3878,84 +3898,89 @@
                 }
             });
 
+            const cantidadVista = filasHorario.length;
+            const filasVisibles = filasHorario.map((fila, indice) => ({ ...fila, indiceFila: indice + 1 }));
+            if (mostrarTodosTurnos) {
+                for (let i = filasVisibles.length - 1; i >= 0; i--) {
+                    if (!Object.values(matriz[filasVisibles[i].indiceFila]).some(cursos => cursos.length > 0)) {
+                        filasVisibles.splice(i, 1);
+                    }
+                }
+            }
+
             let minP = { 1: cantidadVista + 1, 2: cantidadVista + 1, 3: cantidadVista + 1, 4: cantidadVista + 1, 5: cantidadVista + 1 };
             let maxP = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-            for (let dia = 1; dia <= 5; dia++) {
-                for (let p = 1; p <= cantidadVista; p++) {
-                    if (matriz[p][dia].length > 0) {
-                        if (p < minP[dia]) minP[dia] = p;
-                        if (p > maxP[dia]) maxP[dia] = p;
+            if (!mostrarTodosTurnos) {
+                for (let dia = 1; dia <= 5; dia++) {
+                    for (let p = 1; p <= cantidadVista; p++) {
+                        if (matriz[p][dia].length > 0) {
+                            if (p < minP[dia]) minP[dia] = p;
+                            if (p > maxP[dia]) maxP[dia] = p;
+                        }
                     }
                 }
             }
 
             let cellData = {};
-            for (let p = 1; p <= cantidadVista; p++) {
-                cellData[p] = {};
+            filasVisibles.forEach(fila => {
+                const indiceFila = fila.indiceFila;
+                cellData[indiceFila] = {};
                 for (let dia = 1; dia <= 5; dia++) {
                     let currentHTML = "";
                     let isLibre = false;
-                    if (matriz[p][dia].length > 0) {
-                        matriz[p][dia].sort((a, b) => (ordenTurnos[a.turno] || 99) - (ordenTurnos[b.turno] || 99));
-                        let lineas = matriz[p][dia].map(item => `<div class="curso-linea" data-turno="${item.turno}">${item.html}</div>`);
+                    if (matriz[indiceFila][dia].length > 0) {
+                        matriz[indiceFila][dia].sort((a, b) => (ordenTurnos[a.turno] || 99) - (ordenTurnos[b.turno] || 99));
+                        let lineas = matriz[indiceFila][dia].map(item => `<div class="curso-linea" data-turno="${item.turno}">${item.html}</div>`);
                         currentHTML = lineas.join('<hr class="my-1 border-secondary opacity-50">');
-                    } else if (p > minP[dia] && p < maxP[dia]) {
+                    } else if (!mostrarTodosTurnos && indiceFila > minP[dia] && indiceFila < maxP[dia]) {
                         isLibre = true;
                         currentHTML = `<span class="text-secondary" style="font-size: 0.65rem; font-weight: 600; letter-spacing: 1px;">LIBRE</span>`;
                     }
 
-                    cellData[p][dia] = {
+                    cellData[indiceFila][dia] = {
                         html: currentHTML,
                         isLibre: isLibre,
                         rowspan: 1,
                         skip: false,
-                        borderBottom: (p === 2 || p === 4 || p === 6)
+                        borderBottom: (fila.periodo === 2 || fila.periodo === 4 || fila.periodo === 6)
                     };
                 }
-            }
+            });
 
-            for (let dia = 1; dia <= 5; dia++) {
-                for (let p = 1; p <= cantidadVista; p++) {
-                    if (cellData[p][dia].skip) continue;
-                    let html = cellData[p][dia].html;
-                    if (html !== "") {
-                        let span = 1;
-                        for (let nextP = p + 1; nextP <= cantidadVista; nextP++) {
-                            if (cellData[nextP][dia].html === html) {
-                                span++;
-                                cellData[nextP][dia].skip = true;
-                            } else {
-                                break;
+            if (!mostrarTodosTurnos) {
+                for (let dia = 1; dia <= 5; dia++) {
+                    for (let p = 1; p <= cantidadVista; p++) {
+                        if (cellData[p][dia].skip) continue;
+                        let html = cellData[p][dia].html;
+                        if (html !== "") {
+                            let span = 1;
+                            for (let nextP = p + 1; nextP <= cantidadVista; nextP++) {
+                                if (cellData[nextP][dia].html === html) {
+                                    span++;
+                                    cellData[nextP][dia].skip = true;
+                                } else {
+                                    break;
+                                }
                             }
+                            cellData[p][dia].rowspan = span;
+                            cellData[p][dia].borderBottom = cellData[p + span - 1][dia].borderBottom;
                         }
-                        cellData[p][dia].rowspan = span;
-                        cellData[p][dia].borderBottom = cellData[p + span - 1][dia].borderBottom;
                     }
                 }
             }
 
-            for (let p = 1; p <= cantidadVista; p++) {
+            filasVisibles.forEach(fila => {
+                const p = fila.indiceFila;
+                const periodo = fila.periodo;
                 let tr = document.createElement("tr");
                 let tdP = document.createElement("td");
                 tdP.className = "align-middle bg-light p-1";
-                const rangoActual = rangosVista[p - 1];
-                const rangoTurno = rangoActual ? `${rangoActual.inicio}–${rangoActual.fin}` : "--:--";
+                const rangoTurno = fila.rango ? `${fila.rango.inicio}–${fila.rango.fin}` : "--:--";
 
-                let hasM = false, hasT = false, hasN = false;
-                for (let dia = 1; dia <= 5; dia++) {
-                    if (matriz[p][dia].length > 0) {
-                        matriz[p][dia].forEach(item => {
-                            if (item.turno === "Mañana") hasM = true;
-                            if (item.turno === "Tarde") hasT = true;
-                            if (item.turno === "Noche") hasN = true;
-                        });
-                    }
-                }
-
-                let rangosHTML = `<strong>${turnoVista}:</strong><br>${rangoTurno}`;
-
-                tdP.innerHTML = `<span class="fw-bold" style="font-size:0.9rem;">${p}°</span><div class="text-start text-muted mx-auto mt-1" style="font-size: 0.65rem; width: fit-content; line-height: 1.2;">${rangosHTML}</div>`;
-                const minsRecreo = p < rangosVista.length && rangosVista[p - 1] && rangosVista[p] ? minutosEntre(rangosVista[p - 1].fin, rangosVista[p].inicio) : 0;
+                let rangosHTML = `<strong>${fila.turno}:</strong><br>${rangoTurno}`;
+                tdP.innerHTML = `<span class="fw-bold" style="font-size:0.9rem;">${periodo}°</span><div class="text-start text-muted mx-auto mt-1" style="font-size: 0.65rem; width: fit-content; line-height: 1.2;">${rangosHTML}</div>`;
+                const rangosTurno = configActual[fila.turno] || [];
+                const minsRecreo = periodo < rangosTurno.length && rangosTurno[periodo - 1] && rangosTurno[periodo] ? minutosEntre(rangosTurno[periodo - 1].fin, rangosTurno[periodo].inicio) : 0;
                 if (minsRecreo > 0) {
                     tdP.style.borderBottom = "2px solid #ced4da";
                     tdP.style.position = "relative";
@@ -3969,8 +3994,8 @@
                     let td = document.createElement("td");
                     td.className = "align-middle p-1";
                     td.setAttribute("data-dia", dia);
-                    td.setAttribute("data-p-inicio", p);
-                    td.setAttribute("data-p-fin", p + cellData[p][dia].rowspan - 1);
+                    td.setAttribute("data-p-inicio", periodo);
+                    td.setAttribute("data-p-fin", mostrarTodosTurnos ? periodo : periodo + cellData[p][dia].rowspan - 1);
                     if (cellData[p][dia].rowspan > 1) td.rowSpan = cellData[p][dia].rowspan;
                     if (cellData[p][dia].borderBottom) {
                         td.style.borderBottom = "2px solid #ced4da";
@@ -3982,7 +4007,7 @@
                     tr.appendChild(td);
                 }
                 tbody.appendChild(tr);
-            }
+            });
 
             if (typeof resaltarHorarioActual === 'function') resaltarHorarioActual();
         }
