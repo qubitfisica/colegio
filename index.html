@@ -1308,9 +1308,12 @@
                                     Seleccione un curso y un instrumento para comenzar.
                                 </div>
                             </div>
-                            <div class="col-12 col-lg-3">
-                                <button type="button" class="btn btn-outline-primary w-100" onclick="descargarGraficoDiagnosticoPDF()">
-                                    📄 Descargar gráficos PDF
+                            <div class="col-12 col-lg-3 d-flex flex-column gap-2">
+                                <button type="button" class="btn btn-outline-primary w-100" onclick="descargarPlanillaDiagnosticoPDF()">
+                                    📄 Descargar planilla PDF
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary w-100" onclick="descargarGraficoDiagnosticoPDF()">
+                                    📊 Descargar gráficos PDF
                                 </button>
                             </div>
                         </div>
@@ -4920,6 +4923,172 @@
                 .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
                 .replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "");
             descargarBlobPDF(pdf, `Diagnostico_${nombreArchivo}_${instrumento}.pdf`);
+        }
+
+        async function descargarPlanillaDiagnosticoPDF() {
+            const curso = document.getElementById("curso")?.value || "";
+            const instrumento = document.getElementById("diagnosticoInstrumento")?.value || "";
+            if (!curso || !DIAGNOSTICO_INSTRUMENTOS[instrumento]) {
+                mostrarMensaje("Atención", "Seleccione un curso y un instrumento antes de descargar la planilla.");
+                return;
+            }
+            if (!window.jspdf?.jsPDF) {
+                mostrarMensaje("PDF no disponible", "No se pudo cargar el generador de PDF. Verifique la conexión a Internet.");
+                return;
+            }
+
+            const alumnos = datos.cursos?.[curso] || [];
+            if (!alumnos.length) {
+                mostrarMensaje("Sin estudiantes", "El curso seleccionado no tiene estudiantes para incluir en el PDF.");
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+            const margen = 14;
+            const ciclo = document.getElementById("cicloEscolar")?.value || "";
+            const nombreCurso = curso.replace(/ - Turno.*$/, "");
+            const info = datos.infoCursos?.[curso] || {};
+            const colegio = info.colegio || "";
+            const cue = colegio ? (rawData.colegios?.[colegio]?.cue || "") : "";
+            const instrumentoTexto = document.getElementById("diagnosticoInstrumento")?.selectedOptions?.[0]?.textContent
+                || `Instrumento ${instrumento}`;
+            const items = DIAGNOSTICO_INSTRUMENTOS[instrumento].items;
+            const registros = alumnos.map(alumno => alumno.diagnosticos?.[instrumento] || {});
+            const presentes = registros.filter(registro => registro.estado === "PRES").length;
+            const ausentes = registros.filter(registro => registro.estado === "AUS").length;
+            const completos = registros.filter(registro =>
+                registro.estado === "PRES" && calcularResultadoDiagnostico(instrumento, registro).completo
+            ).length;
+
+            pdf.setProperties({
+                title: `Planilla diagnóstica - ${nombreCurso}`,
+                subject: `Resultados de evaluación diagnóstica, instrumento ${instrumento}`,
+                author: "Qubit - Gestión de Alumnos"
+            });
+
+            const logoPDF = await cargarLogoPDF();
+            if (logoPDF) pdf.addImage(logoPDF, "PNG", margen, 5, 12, 12);
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(16);
+            pdf.text("Planilla de Evaluación Diagnóstica", margen + (logoPDF ? 16 : 0), 13);
+            pdf.setFont("helvetica", "normal");
+            pdf.setFontSize(9);
+            pdf.text(`Curso: ${nombreCurso}${ciclo ? ` · Ciclo: ${ciclo}` : ""} · ${instrumentoTexto}`, margen, 21);
+            pdf.text([
+                `Colegio: ${colegio || "Sin completar"}`,
+                `CUE: ${cue || "Sin completar"}`,
+                `Plaza: ${info.plaza || "Sin completar"}`,
+                `Norma: ${info.normaLegal || "Sin completar"}`
+            ].join(" · "), margen, 27);
+            pdf.setFont("helvetica", "bold");
+            pdf.text(
+                `Estudiantes: ${alumnos.length} · Presentes: ${presentes} · Ausentes: ${ausentes} · Cargas completas: ${completos}`,
+                margen,
+                33
+            );
+
+            const columnas = [
+                { header: "Estudiante", dataKey: "alumno" },
+                { header: "Estado", dataKey: "estado" },
+                ...items.map((item, indice) => ({
+                    header: `${item[3]}\n${item[0]} · ${item[2]} ptos.`,
+                    dataKey: `item_${indice}`
+                })),
+                { header: "Errores por apartado", dataKey: "errores" },
+                { header: "Observaciones", dataKey: "observaciones" },
+                { header: "Cobertura", dataKey: "cobertura" },
+                { header: "Puntaje", dataKey: "puntaje" },
+                { header: "Tipo de error más frecuente", dataKey: "errorFrecuente" },
+                { header: "Nivel", dataKey: "nivel" }
+            ];
+            const coloresRespuestas = { R: [25, 135, 84], PC: [13, 110, 253], I: [220, 53, 69], SR: [220, 53, 69], NE: [108, 117, 125] };
+            const alumnosOrdenados = alumnos
+                .map((alumno, indiceOriginal) => ({ alumno, indiceOriginal }))
+                .sort((a, b) => String(a.alumno.nombre || "").trim().localeCompare(
+                    String(b.alumno.nombre || "").trim(),
+                    "es",
+                    { sensitivity: "base" }
+                ) || a.indiceOriginal - b.indiceOriginal);
+            const filas = alumnosOrdenados.map(({ alumno, indiceOriginal }, indiceOrden) => {
+                const registro = registros[indiceOriginal];
+                const resultado = calcularResultadoDiagnostico(instrumento, registro);
+                const frecuenciaErrores = calcularFrecuenciaErroresDiagnosticos(instrumento, registro);
+                const respuestas = registro.respuestas || {};
+                const fila = {
+                    alumno: `${indiceOrden + 1}. ${String(alumno.nombre || `Estudiante ${indiceOriginal + 1}`).trim().toUpperCase()}`,
+                    estado: registro.estado === "PRES" ? "PRES" : registro.estado === "AUS" ? "AUS" : "Pendiente",
+                    errores: String(registro.errores || "").replace(/\s+/g, " ").trim() || "—",
+                    observaciones: String(registro.observaciones || "").replace(/\s+/g, " ").trim() || "—",
+                    cobertura: `${Math.round(resultado.cobertura * items.length)}/${items.length}`,
+                    puntaje: resultado.porcentaje === null
+                        ? (registro.estado === "AUS" ? "—" : resultado.completo ? "Sin puntaje evaluable" : "Pendiente")
+                        : formatearPorcentajeDiagnostico(resultado.porcentaje),
+                    errorFrecuente: frecuenciaErrores.tiposPrincipales.length
+                        ? `${frecuenciaErrores.tiposPrincipales.map(tipo => tipo.descripcion).join(" / ")} · ${formatearPorcentajeDiagnostico(frecuenciaErrores.maximoErrores / frecuenciaErrores.evaluados * 100)}`
+                        : frecuenciaErrores.erroresSinEvaluacion ? "Sin base" : "—",
+                    nivel: resultado.nivel || (registro.estado === "AUS" ? "Ausente" : "—")
+                };
+                items.forEach((item, itemIndice) => {
+                    const codigo = respuestas[item[0].replace(".", "")];
+                    fila[`item_${itemIndice}`] = DIAGNOSTICO_CODIGOS_RESPUESTA.includes(codigo) ? codigo : "—";
+                });
+                return fila;
+            });
+
+            pdf.autoTable({
+                startY: 38,
+                columns: columnas,
+                body: filas,
+                theme: "grid",
+                styles: {
+                    font: "helvetica",
+                    fontSize: 7,
+                    cellPadding: 1.1,
+                    overflow: "linebreak",
+                    halign: "center",
+                    valign: "middle",
+                    minCellHeight: 8
+                },
+                headStyles: { fillColor: [191, 212, 243], textColor: [51, 65, 85], halign: "center", valign: "middle", fontSize: 6.5 },
+                columnStyles: {
+                    alumno: { cellWidth: 42, halign: "left" },
+                    estado: { cellWidth: 14 },
+                    errores: { cellWidth: 38, halign: "left" },
+                    observaciones: { cellWidth: 34, halign: "left" },
+                    cobertura: { cellWidth: 16 },
+                    puntaje: { cellWidth: 24 },
+                    errorFrecuente: { cellWidth: 35, halign: "left" },
+                    nivel: { cellWidth: 23 }
+                },
+                margin: { left: margen, right: margen, bottom: 17 },
+                horizontalPageBreak: true,
+                horizontalPageBreakRepeat: ["alumno"],
+                didParseCell: data => {
+                    if (data.section !== "body") return;
+                    const dataKey = String(data.column.dataKey);
+                    if (dataKey.startsWith("item_")) {
+                        const codigo = String(data.cell.raw || "");
+                        const color = coloresRespuestas[codigo];
+                        if (color) {
+                            data.cell.styles.textColor = color;
+                            data.cell.styles.fontStyle = "bold";
+                        }
+                    } else if (dataKey === "estado" && data.cell.raw === "PRES") {
+                        data.cell.styles.textColor = [25, 135, 84];
+                        data.cell.styles.fontStyle = "bold";
+                    } else if (dataKey === "estado" && data.cell.raw === "AUS") {
+                        data.cell.styles.textColor = [220, 53, 69];
+                        data.cell.styles.fontStyle = "bold";
+                    }
+                }
+            });
+
+            dibujarPieTodasLasPaginasPDF(pdf);
+            const nombreArchivo = curso
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                .replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+            descargarBlobPDF(pdf, `Diagnostico_${nombreArchivo}_${instrumento}_planilla.pdf`);
         }
 
         function renderDiagnostico() {
