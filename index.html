@@ -6907,6 +6907,11 @@
             return texto === "" || texto === "-" || texto === "----";
         }
 
+        function valorNotaSinCalificar(valor) {
+            const texto = String(valor ?? "").trim();
+            return texto === "" || texto === "-";
+        }
+
         function hayFiltrosActivosPlanilla() {
             return document.getElementById("filtroPlanilla").value !== "todos"
                 || document.getElementById("filtroAsistenciaPlanilla").value !== "todos"
@@ -6982,7 +6987,7 @@
                     const tieneValor = texto !== undefined && texto.trim() !== "" && Number.isFinite(Number(texto));
                     if (condicion === "sinNota") {
                         return filtro.esFiltroNota
-                            ? fila.dataset[`${filtro.columna.value}Vacio`] === "true"
+                            ? fila.dataset[`${filtro.columna.value}SinNota`] === "true"
                             : !tieneValor;
                     }
                     if (condicion === "distinto") {
@@ -7541,7 +7546,7 @@ ${celdaMuestraDin}
 
                     tabla.innerHTML += `
 
-<tr data-alumno-index="${i}" data-seleccionado="${a.mejorPromedio === true}" class="${a.mejorPromedio === true ? "alumno-seleccionado" : ""}" data-c1="${displayC1}" data-c1-vacio="${valorNotaEstaVacio(displayC1)}" data-c2="${displayC2}" data-c2-vacio="${valorNotaEstaVacio(displayC2)}" data-comp1="${valorNumericoFiltro(valComp1)}" data-comp1-vacio="${valorNotaEstaVacio(valComp1)}" data-comp2="${valorNumericoFiltro(valComp2)}" data-comp2-vacio="${valorNotaEstaVacio(valComp2)}" data-dic="${valorNumericoFiltro(valDic)}" data-dic-vacio="${valorNotaEstaVacio(valDic)}" data-feb="${valorNumericoFiltro(valFeb)}" data-feb-vacio="${valorNotaEstaVacio(valFeb)}" data-final="${prom}" data-final-vacio="${valorNotaEstaVacio(prom)}" data-asist1="${totalHoras1 > 0 ? porcentaje1 : ''}" data-asist2="${totalHoras2 > 0 ? porcentaje2 : ''}">
+<tr data-alumno-index="${i}" data-seleccionado="${a.mejorPromedio === true}" class="${a.mejorPromedio === true ? "alumno-seleccionado" : ""}" data-c1="${displayC1}" data-c1-vacio="${valorNotaEstaVacio(displayC1)}" data-c1-sin-nota="${valorNotaSinCalificar(displayC1)}" data-c2="${displayC2}" data-c2-vacio="${valorNotaEstaVacio(displayC2)}" data-c2-sin-nota="${valorNotaSinCalificar(displayC2)}" data-comp1="${valorNumericoFiltro(valComp1)}" data-comp1-vacio="${valorNotaEstaVacio(valComp1)}" data-comp1-sin-nota="${valorNotaSinCalificar(valComp1)}" data-comp2="${valorNumericoFiltro(valComp2)}" data-comp2-vacio="${valorNotaEstaVacio(valComp2)}" data-comp2-sin-nota="${valorNotaSinCalificar(valComp2)}" data-dic="${valorNumericoFiltro(valDic)}" data-dic-vacio="${valorNotaEstaVacio(valDic)}" data-dic-sin-nota="${valorNotaSinCalificar(valDic)}" data-feb="${valorNumericoFiltro(valFeb)}" data-feb-vacio="${valorNotaEstaVacio(valFeb)}" data-feb-sin-nota="${valorNotaSinCalificar(valFeb)}" data-final="${prom}" data-final-vacio="${valorNotaEstaVacio(prom)}" data-final-sin-nota="${valorNotaSinCalificar(prom)}" data-asist1="${totalHoras1 > 0 ? porcentaje1 : ''}" data-asist2="${totalHoras2 > 0 ? porcentaje2 : ''}">
 
 <td class="align-middle text-start fs-5"><div class="fila-nombre-alumno-planilla">${numeroOrden}<a href="#" onclick="mostrarInformeAlumno(${i}); return false;" class="text-decoration-none text-dark nombre-alumno-planilla" title="${a.nombre} - Ver informe detallado">${nombreFormateado}</a>${a.noAsisteMas === true ? ' <span class="badge align-middle" style="font-size: 0.65rem; font-weight: normal; color: #a34b50; background-color: #fceeee; border: 1px solid #efc9cc; box-shadow: 0 0 4px rgba(180, 70, 80, 0.12);" title="Este alumno ya no asiste">No asiste más</span>' : ''}</div><div class="casilla-mejor-promedio form-check small mt-1 ${mostrarCasillasMejorPromedio ? "" : "d-none"}"><input class="form-check-input" type="checkbox" id="mejorPromedio_${i}" ${a.mejorPromedio === true ? "checked" : ""} onchange="actualizarMarcaMejorPromedio(${i}, this.checked)"><label class="form-check-label" for="mejorPromedio_${i}" title="Marque si este alumno está entre los de mejor promedio del curso">Entre los mejores promedios</label></div></td>
 
