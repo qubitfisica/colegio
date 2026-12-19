@@ -1416,6 +1416,15 @@
                         <div id="collapseCursos" class="accordion-collapse collapse" data-bs-parent="#gestionAcordeon">
                             <div class="accordion-body">
                                 <div class="row mt-2 g-2">
+                                    <div class="col-12">
+                                        <label class="form-label mb-0 fw-bold" for="cursoAnteriorSugerido">Sugerir un
+                                            curso del ciclo anterior</label>
+                                        <select id="cursoAnteriorSugerido" class="form-select"
+                                            onchange="aplicarSugerenciaCursoAnterior()">
+                                            <option value="">Seleccione un curso anterior...</option>
+                                        </select>
+                                        <small id="resumenCursoAnteriorSugerido" class="form-text text-muted"></small>
+                                    </div>
                                     <div class="col-md-2">
                                         <input type="text" id="inputCursoNum" class="form-control"
                                             placeholder="Curso (ej: 4° 5°)">
@@ -3439,6 +3448,7 @@
             renderPrograma();
             renderTareas();
             renderResumenRangosTurnos();
+            actualizarSugerenciasCursosAnteriores();
         }
 
         function guardarFechas() {
@@ -3535,6 +3545,112 @@
             cargarDatosInstitucionalesCurso();
         }
 
+        function obtenerCicloAnterior(ciclo) {
+            const anio = Number(ciclo);
+            return Number.isInteger(anio) ? String(anio - 1) : "";
+        }
+
+        function obtenerDatosCursoCicloAnterior(curso) {
+            const cicloAnterior = obtenerCicloAnterior(rawData.cicloActual);
+            const datosAnteriores = rawData.ciclos?.[cicloAnterior];
+            return datosAnteriores?.infoCursos?.[curso] || {};
+        }
+
+        function obtenerDatosInstitucionalesDelCurso(curso) {
+            const infoActual = datos.infoCursos?.[curso] || {};
+            const infoAnterior = obtenerDatosCursoCicloAnterior(curso);
+            return {
+                ...infoAnterior,
+                ...infoActual,
+                colegio: infoActual.colegio || infoAnterior.colegio || "",
+                plaza: infoActual.plaza || infoAnterior.plaza || "",
+                normaLegal: infoActual.normaLegal || infoAnterior.normaLegal || "",
+                fechaInicio: infoActual.fechaInicio || infoAnterior.fechaInicio || ""
+            };
+        }
+
+        function obtenerHorarioCursoCicloAnterior(curso) {
+            const cicloAnterior = obtenerCicloAnterior(rawData.cicloActual);
+            const datosAnteriores = rawData.ciclos?.[cicloAnterior];
+            const horarioActual = datosAnteriores?.horarios?.[curso];
+            if (horarioActual) return horarioActual;
+            const historial = Array.isArray(datosAnteriores?.historialHorarios?.[curso])
+                ? datosAnteriores.historialHorarios[curso]
+                : [];
+            return historial[historial.length - 1]?.horario || {};
+        }
+
+        function actualizarSugerenciasCursosAnteriores() {
+            const selector = document.getElementById("cursoAnteriorSugerido");
+            const resumen = document.getElementById("resumenCursoAnteriorSugerido");
+            if (!selector) return;
+
+            const cicloAnterior = obtenerCicloAnterior(rawData.cicloActual);
+            const datosAnteriores = rawData.ciclos?.[cicloAnterior];
+            const cursosAnteriores = new Set([
+                ...Object.keys(datosAnteriores?.cursos || {}),
+                ...Object.keys(datosAnteriores?.horarios || {}),
+                ...Object.keys(datosAnteriores?.historialHorarios || {})
+            ]);
+
+            selector.innerHTML = '<option value="">Seleccione un curso anterior...</option>';
+            Array.from(cursosAnteriores).sort((a, b) => a.localeCompare(b)).forEach(curso => {
+                const opcion = document.createElement("option");
+                opcion.value = curso;
+                opcion.textContent = curso;
+                selector.appendChild(opcion);
+            });
+            selector.disabled = cursosAnteriores.size === 0;
+            if (resumen) resumen.textContent = cursosAnteriores.size
+                ? `Ciclo ${cicloAnterior}: al elegir un curso se completarán sus datos. Si se crea en este ciclo, también se copiarán Colegio, CUE, Plaza, Norma y Toma de Posesión.`
+                : `No hay cursos cargados en el ciclo ${cicloAnterior}.`;
+            if (selector.value) aplicarSugerenciaCursoAnterior();
+        }
+
+        function aplicarSugerenciaCursoAnterior() {
+            const cursoAnterior = document.getElementById("cursoAnteriorSugerido")?.value || "";
+            const resumen = document.getElementById("resumenCursoAnteriorSugerido");
+            if (!cursoAnterior) {
+                actualizarSugerenciasCursosAnteriores();
+                return;
+            }
+
+            const marcadorTurno = " - Turno ";
+            const indiceTurno = cursoAnterior.lastIndexOf(marcadorTurno);
+            const partes = indiceTurno >= 0
+                ? cursoAnterior.slice(0, indiceTurno).split(" - ")
+                : cursoAnterior.split(" - ");
+            document.getElementById("inputCursoNum").value = partes[0] || "";
+            document.getElementById("inputBachiller").value = partes[1] || "";
+            document.getElementById("inputAsignatura").value = partes.slice(2).join(" - ");
+            document.getElementById("inputTurno").value = indiceTurno >= 0
+                ? cursoAnterior.slice(indiceTurno + marcadorTurno.length)
+                : "";
+            actualizarHorarios();
+
+            const horarioAnterior = obtenerHorarioCursoCicloAnterior(cursoAnterior);
+            for (let dia = 1; dia <= 5; dia++) {
+                const periodos = Array.isArray(horarioAnterior[dia]?.periods)
+                    ? horarioAnterior[dia].periods
+                    : [];
+                periodos.forEach(periodo => {
+                    const casilla = document.getElementById(`p-${dia}-${periodo}`);
+                    if (casilla) casilla.checked = true;
+                });
+            }
+
+            const info = obtenerDatosCursoCicloAnterior(cursoAnterior);
+            const colegio = info.colegio || "Sin completar";
+            const cue = rawData.colegios?.[info.colegio]?.cue || "Sin completar";
+            if (resumen) {
+                resumen.textContent =
+                    `Se copiarán al crear: Colegio: ${colegio} · CUE: ${cue} · ` +
+                    `Plaza: ${info.plaza || "Sin completar"} · Norma: ${info.normaLegal || "Sin completar"} · ` +
+                    `Toma de Posesión: ${info.fechaInicio ? formatearFechaCorta(info.fechaInicio) : "Sin completar"}. ` +
+                    `También se sugieren los mismos días y períodos de clase.`;
+            }
+        }
+
         function cargarDatosInstitucionalesCurso() {
             const curso = document.getElementById("curso")?.value || "";
             const colegio = document.getElementById("nombreColegio");
@@ -3548,7 +3664,7 @@
             if (!rawData.colegios) rawData.colegios = {};
             if (!datos.infoCursos) datos.infoCursos = {};
             const info = curso
-                ? (datos.infoCursos[curso] || {})
+                ? obtenerDatosInstitucionalesDelCurso(curso)
                 : { colegio: "", plaza: "", normaLegal: "" };
             const infoColegio = info.colegio ? (rawData.colegios[info.colegio] || {}) : {};
             colegio.value = info.colegio || "";
@@ -3669,7 +3785,7 @@
             document.getElementById("editarCursoAsignatura").value = partesCurso.slice(2, -1).join(" - ");
             document.getElementById("editarCursoTurno").value = obtenerTurnoDelCurso(curso) || "";
 
-            const info = curso ? (datos.infoCursos?.[curso] || {}) : {};
+            const info = curso ? obtenerDatosInstitucionalesDelCurso(curso) : {};
             const infoColegio = info.colegio ? (rawData.colegios?.[info.colegio] || {}) : {};
 
             colegio.value = info.colegio || "";
@@ -5612,8 +5728,25 @@
 
             let nombre = `${num} - ${bachiller} - ${asignatura} - Turno ${turno}`;
 
+            const cursoAnteriorSeleccionado = document.getElementById("cursoAnteriorSugerido")?.value || "";
+            const datosInstitucionalesAnteriores = cursoAnteriorSeleccionado
+                ? obtenerDatosCursoCicloAnterior(cursoAnteriorSeleccionado)
+                : obtenerDatosCursoCicloAnterior(nombre);
+
             if (!datos.cursos[nombre]) {
                 datos.cursos[nombre] = []
+            }
+            if (Object.keys(datosInstitucionalesAnteriores).length) {
+                if (!datos.infoCursos) datos.infoCursos = {};
+                const infoActual = datos.infoCursos[nombre] || {};
+                datos.infoCursos[nombre] = {
+                    ...datosInstitucionalesAnteriores,
+                    ...infoActual,
+                    colegio: infoActual.colegio || datosInstitucionalesAnteriores.colegio || "",
+                    plaza: infoActual.plaza || datosInstitucionalesAnteriores.plaza || "",
+                    normaLegal: infoActual.normaLegal || datosInstitucionalesAnteriores.normaLegal || "",
+                    fechaInicio: infoActual.fechaInicio || datosInstitucionalesAnteriores.fechaInicio || ""
+                };
             }
             asegurarCierreNotasCurso(nombre);
 
@@ -5645,6 +5778,9 @@
             document.getElementById("inputBachiller").value = ""
             document.getElementById("inputAsignatura").value = ""
             document.getElementById("inputTurno").value = ""
+            const selectorCursoAnterior = document.getElementById("cursoAnteriorSugerido");
+            if (selectorCursoAnterior) selectorCursoAnterior.value = "";
+            actualizarSugerenciasCursosAnteriores();
             actualizarHorarios()
 
             dias.forEach(dia => {
@@ -9489,6 +9625,7 @@ ${celdaDinamicaHTML}
         document.getElementById("cicloEscolar").value = rawData.cicloActual;
         document.getElementById("headerTitulo").innerText = "ubit - Gestión de Alumnos - Profesor en Física Augusto Rodrigo Alterats";
         actualizarCursos();
+        actualizarSugerenciasCursosAnteriores();
         const selectHorarioInicial = document.getElementById("horarioCursoEditar");
         if (selectHorarioInicial) {
             selectHorarioInicial.value = document.getElementById("curso").value || "";
